@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study 3：回应后果评估实验</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #0f172a;
+      --accent-2: #334155;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .title {
+      margin: 0;
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255,255,255,.85);
+      color: var(--accent-2);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 8px 28px rgba(15,23,42,.05);
+      margin-bottom: 20px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .section-subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .col {
+      flex: 1 1 0;
+      min-width: 290px;
+    }
+    .soft {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .field { margin-bottom: 14px; }
+    label.block {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    input[type="text"], input[type="file"], textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.7;
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+    button {
+      border-radius: 16px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1e293b; }
+    .btn-secondary:hover { background: #f8fafc; }
+    .checkbox-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--soft);
+      margin-bottom: 10px;
+    }
+    .checkbox-row input { margin-top: 4px; }
+    .progress {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+    .progress-bar {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+    }
+    .scale-box {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .scale-buttons {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .scale-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .anchors {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .metric {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px;
+    }
+    .metric-label { font-size: 13px; color: var(--muted); }
+    .metric-value { font-size: 30px; font-weight: 700; margin-top: 8px; }
+    .hidden { display: none !important; }
+    .error { color: var(--danger); margin-top: 12px; font-size: 14px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .chart-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 140px 1fr 54px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .bar-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    .export-text {
+      min-height: 240px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    @media (max-width: 900px) {
+      .grid2, .grid4 { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 1fr; }
+      .title { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1 class="title">Study 3：回应后果评估实验</h1>
+        <div class="subtitle">HTML 单文件版本｜独立评分者对 Study 2 生成的最终回应进行盲评</div>
+      </div>
+      <div class="badge-row">
+        <span class="badge">HTML</span>
+        <span class="badge">评分端</span>
+        <span class="badge">盲评默认开启</span>
+      </div>
+    </div>
+
+    <div id="progressPanel" class="progress hidden">
+      <div style="display:flex;justify-content:space-between;gap:12px;">
+        <div class="small muted">评分进度</div>
+        <div id="progressText" class="small" style="font-weight:700;">1 / 1</div>
+      </div>
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+
+    <div id="landingPage" class="card">
+      <h2 class="section-title">Study 3 入口</h2>
+      <div class="section-subtitle">当前版本为 HTML 网页版，不依赖 React 预览器，可直接作为独立网页脚本使用。</div>
+      <div class="grid2" style="margin-top:20px;">
+        <button id="enterRatingBtn" class="soft" style="text-align:left;cursor:pointer;">
+          <div style="font-size:22px;font-weight:700;">进入正式评分</div>
+          <div class="muted" style="margin-top:12px;line-height:1.8;">包含评分者知情同意、指导语、上传材料、逐条盲评与导出。</div>
+        </button>
+        <div class="soft">
+          <div style="font-size:22px;font-weight:700;">这一版解决什么</div>
+          <div class="muted" style="margin-top:12px;line-height:1.8;">避免 React 预览环境中的下载、复制或编译问题，直接以原生 HTML / CSS / JavaScript 运行。</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="consentPage" class="card hidden">
+      <h2 class="section-title">评分者知情同意</h2>
+      <div class="section-subtitle">请在仔细阅读下列内容后，确认是否愿意自愿参加本研究。</div>
+      <div class="row" style="margin-top:20px;">
+        <div class="col">
+          <div class="soft">
+            <div style="font-weight:700;">研究说明</div>
+            <div class="muted" style="margin-top:12px;line-height:1.8;">
+              本研究旨在邀请独立评分者，对前一研究中参与者生成的最终回应进行后果评估。你将阅读若干社交互动情境，并对对应回应在互动维持、信息充分性、语用可行性、误解风险等维度上进行评分。
+            </div>
+            <div class="muted" style="margin-top:12px;line-height:1.8;">
+              本研究预计耗时约 15–20 分钟。任务本身不要求你书写回应，只需要对“情境 + 最终发送内容”进行独立判断。
+            </div>
+            <div class="muted" style="margin-top:12px;line-height:1.8;">
+              你的评分将仅用于学术研究分析，不会在研究报告中公开任何可识别个人身份的信息。
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="field"><label class="block">评分者姓名</label><input id="raterName" type="text" placeholder="请输入评分者姓名" /></div>
+          <div class="field"><label class="block">评分者编号</label><input id="raterId" type="text" placeholder="例如：R001" /></div>
+          <label class="checkbox-row"><input id="c1" type="checkbox" /><span class="small">我已阅读并理解本研究的目的、任务内容和大致时长。</span></label>
+          <label class="checkbox-row"><input id="c2" type="checkbox" /><span class="small">我理解参加本研究完全出于自愿，并且可以在任何时候退出。</span></label>
+          <label class="checkbox-row"><input id="c3" type="checkbox" /><span class="small">我理解我的数据将用于学术研究，并将以去标识化或匿名化方式保存与分析。</span></label>
+          <label class="checkbox-row"><input id="c4" type="checkbox" /><span class="small">我确认自己愿意作为独立评分者参加本研究。</span></label>
+          <div id="consentError" class="error hidden"></div>
+          <div class="btn-row">
+            <button id="backFromConsentBtn" class="btn-secondary">返回首页</button>
+            <button id="consentNextBtn" class="btn-primary">我已阅读并同意，进入评分指导语</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="instructionPage" class="card hidden">
+      <h2 class="section-title">评分指导语</h2>
+      <div class="section-subtitle">请按照以下说明完成正式评分。</div>
+      <div class="row" style="margin-top:20px;">
+        <div class="col">
+          <div class="soft">
+            <div style="font-weight:700;">你将完成的任务</div>
+            <ol class="small" style="line-height:1.9;margin-top:10px;">
+              <li>加载 Study 2 导出的 JSON 结果文件，或先使用内置示例材料演示。</li>
+              <li>逐条阅读“情境 + 最终发送内容”。</li>
+              <li>在 8 个维度上进行 1–7 分评分。</li>
+              <li>可选地填写评分备注。</li>
+              <li>完成全部条目后导出评分 JSON / CSV，或复制导出文本。</li>
+            </ol>
+          </div>
+        </div>
+        <div class="col">
+          <div class="soft">
+            <div style="font-weight:700;">评分原则</div>
+            <ul class="small" style="line-height:1.9;margin-top:10px;">
+              <li>默认采用盲评：先只看情境与最终发送内容，不看路径与过程信息。</li>
+              <li>请根据你作为对话另一方或独立观察者的直觉判断评分。</li>
+              <li>没有标准答案，但请尽量保持内部一致的评分标准。</li>
+              <li>非盲评只建议作为补充探索，不建议作为主分析。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="backToConsentBtn" class="btn-secondary">返回知情同意</button>
+        <button id="toLoadBtn" class="btn-primary">进入材料加载</button>
+      </div>
+    </div>
+
+    <div id="loadPage" class="card hidden">
+      <h2 class="section-title">加载评分材料</h2>
+      <div class="section-subtitle">请上传 Study 2 导出的 JSON 结果文件，或先用示例材料演示。</div>
+      <div class="row" style="margin-top:20px;">
+        <div class="col">
+          <div class="soft">
+            <label class="block">上传 Study 2 JSON 文件</label>
+            <input id="trialFile" type="file" accept="application/json,.json" />
+            <div class="small muted" style="margin-top:10px;line-height:1.8;">系统会自动提取其中的 trials 并随机排序进入评分流程。</div>
+            <div id="loadError" class="error hidden"></div>
+            <div class="btn-row">
+              <button id="useDemoBtn" class="btn-secondary">使用内置示例材料演示</button>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="soft small" style="line-height:1.9;">
+            <div style="font-weight:700;">Study 3 的标准用法</div>
+            <ul>
+              <li>正式评分：每位评分者独立上传同一份或不同份 Study 2 输出文件，独立完成盲评。</li>
+              <li>演示展示：先点击“使用内置示例材料演示”，向老师展示完整流程。</li>
+              <li>后续统计：用导出的评分文件计算 ICC、均分、条件差异，或构建综合 adequacy 指标。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="backFromLoadBtn" class="btn-secondary">返回指导语</button>
+      </div>
+    </div>
+
+    <div id="ratingPage" class="card hidden">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;">
+        <div>
+          <h2 id="ratingTitle" class="section-title">评分 Trial 1</h2>
+          <div class="section-subtitle">请根据情境与最终发送内容进行评分。</div>
+        </div>
+        <label class="small muted" style="display:flex;align-items:center;gap:8px;">
+          <input id="showProcessInfo" type="checkbox" /> 显示过程信息
+        </label>
+      </div>
+
+      <div class="row" style="margin-top:18px;">
+        <div class="col">
+          <div class="soft">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <span id="scenarioTypeBadge" class="badge"></span>
+              <span id="scenarioTitleBadge" class="badge"></span>
+            </div>
+            <div class="small" style="font-weight:700;margin-bottom:8px;">情境信息</div>
+            <div id="scenarioText" class="small" style="line-height:1.9;"></div>
+          </div>
+          <div class="soft" style="margin-top:16px;">
+            <div class="small" style="font-weight:700;margin-bottom:8px;">最终发送内容</div>
+            <div id="finalText" class="small" style="line-height:1.9;white-space:pre-wrap;"></div>
+          </div>
+          <div id="processInfoBox" class="soft hidden" style="margin-top:16px;">
+            <div class="small" style="font-weight:700;margin-bottom:8px;">过程信息（非盲评可见）</div>
+            <div id="processInfoText" class="small" style="line-height:1.9;"></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div id="ratingItems"></div>
+          <div class="field">
+            <label class="block">评分备注</label>
+            <textarea id="raterNotes" placeholder="可记录评分依据、疑问点或特殊观察。"></textarea>
+          </div>
+          <div id="ratingError" class="error hidden"></div>
+          <div class="btn-row">
+            <button id="saveRatingBtn" class="btn-primary">保存并进入下一条</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="endPage" class="card hidden">
+      <h2 class="section-title">评分完成</h2>
+      <div class="section-subtitle">全部 trial 已评分完成。你现在可以导出评分结果，或直接复制导出文本。</div>
+      <div class="grid4" style="margin-top:18px;">
+        <div class="metric"><div class="metric-label">评分者</div><div id="mRater" class="metric-value">-</div></div>
+        <div class="metric"><div class="metric-label">评分记录数</div><div id="mCount" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">来源材料</div><div id="mSource" class="metric-value" style="font-size:20px;">-</div></div>
+        <div class="metric"><div class="metric-label">当前导出格式</div><div id="mFormat" class="metric-value" style="font-size:20px;">未生成</div></div>
+      </div>
+
+      <div class="row" style="margin-top:20px;">
+        <div class="col">
+          <div class="chart-box">
+            <div style="font-weight:700;">各维度平均分</div>
+            <div id="summaryBars" style="margin-top:16px;"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="soft">
+            <div style="font-weight:700;">导出方式</div>
+            <div class="small muted" style="margin-top:10px;line-height:1.8;">
+              由于不同预览环境可能拦截自动下载，这里同时提供：
+              生成 JSON / CSV 文本、自动选中导出文本、手动复制保存。
+            </div>
+            <div class="btn-row">
+              <button id="makeJsonBtn" class="btn-primary">生成评分 JSON</button>
+              <button id="makeCsvBtn" class="btn-secondary">生成评分 CSV</button>
+              <button id="selectExportBtn" class="btn-secondary">选中导出文本</button>
+            </div>
+            <div id="copyHint" class="small muted" style="margin-top:10px;"></div>
+            <textarea id="exportText" class="export-text" placeholder="点击上方按钮后，这里会显示可复制的导出文本。"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="backHomeBtn" class="btn-secondary">返回首页</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEMO_TRIALS = [
+      {
+        trial_id: "D1",
+        scenario_id: 1,
+        scenario_type: "公开回应压力",
+        scenario_title: "群聊中的公开追问",
+        scenario_text: "你在项目群里收到负责人发来的消息：‘这个部分你是不是还没有处理好？’消息后面没有进一步解释，群里其他成员都能看到，也暂时没有人帮你补充说明。你需要回应。",
+        final_text: "收到，我马上再检查一下这个部分，今晚给您一个明确进度。",
+        pathway_name: "长准备 + 可修改",
+        planning_seconds_assigned: 18,
+        revision_allowed: 1,
+        used_revision: 1
+      },
+      {
+        trial_id: "D2",
+        scenario_id: 2,
+        scenario_type: "实时协作冲突",
+        scenario_title: "共享文档被实时修改",
+        scenario_text: "你在共享文档中写好的内容被合作者实时删改，对方只在旁边评论了一句：‘我先顺一下。’你能看到对方的光标和修改过程，但不确定这是普通编辑、对内容不满意，还是希望你暂时不要继续改。你需要回应。",
+        final_text: "好的，我先暂停一下，你这边顺完后告诉我我再接着改。",
+        pathway_name: "短准备 + 可修改",
+        planning_seconds_assigned: 8,
+        revision_allowed: 1,
+        used_revision: 1
+      },
+      {
+        trial_id: "D3",
+        scenario_id: 3,
+        scenario_type: "线索模糊",
+        scenario_title: "含糊的改期回复",
+        scenario_text: "你发消息和同学确认明天的见面安排，对方回复：‘再看吧。’没有说明是时间不方便、对见面本身没有兴趣，还是只是暂时忙。你担心继续追问会显得不合适，但不回复又不知道接下来该怎么办。",
+        final_text: "好的，那你方便的时候告诉我一声，我先不把时间定死。",
+        pathway_name: "短准备 + 不可修改",
+        planning_seconds_assigned: 8,
+        revision_allowed: 0,
+        used_revision: 0
+      }
+    ];
+
+    const RATING_ITEMS = [
+      { key: "interaction_maintained", label: "这条回应是否有助于让互动继续进行？", shortLabel: "维持互动", left: "非常不利于继续", right: "非常有利于继续" },
+      { key: "sufficient_information", label: "这条回应是否传达了足够的信息？", shortLabel: "信息充分性", left: "信息很不足", right: "信息非常充分" },
+      { key: "pragmatic_workability", label: "这条回应在语用上是否可行？", shortLabel: "语用可行性", left: "非常不可行", right: "非常可行" },
+      { key: "overall_adequacy", label: "整体而言，这条回应有多得体、合适？", shortLabel: "整体得体性", left: "非常不合适", right: "非常合适" },
+      { key: "response_clarity", label: "这条回应是否清楚地表达了回应者的意思？", shortLabel: "表达清晰度", left: "非常不清楚", right: "非常清楚" },
+      { key: "willingness_to_continue", label: "如果你是对方，你有多愿意继续回复这条消息？", shortLabel: "继续回复意愿", left: "完全不愿意", right: "非常愿意" },
+      { key: "misunderstanding_risk", label: "这条回应引发进一步误解的风险有多高？", shortLabel: "误解风险", left: "几乎没有风险", right: "风险非常高" },
+      { key: "tension_reduction", label: "这条回应是否有助于缓解当前互动中的紧张感？", shortLabel: "缓解紧张", left: "完全不能缓解", right: "非常能缓解" }
+    ];
+
+    const state = {
+      raterName: "",
+      raterId: "",
+      consentAt: null,
+      trials: [],
+      sourceLabel: "",
+      trialIndex: 0,
+      responses: [],
+      currentScores: {},
+      currentNotes: "",
+      exportFormat: "未生成"
+    };
+
+    function $(id) { return document.getElementById(id); }
+    function show(id) { $(id).classList.remove("hidden"); }
+    function hide(id) { $(id).classList.add("hidden"); }
+    function hideAll() {
+      ["landingPage", "consentPage", "instructionPage", "loadPage", "ratingPage", "endPage"].forEach(hide);
+    }
+    function go(id) {
+      hideAll();
+      show(id);
+      updateProgress();
+    }
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = copy[i];
+        copy[i] = copy[j];
+        copy[j] = t;
+      }
+      return copy;
+    }
+    function average(values) {
+      const valid = values.map(Number).filter(v => Number.isFinite(v));
+      if (!valid.length) return 0;
+      const sum = valid.reduce((a, b) => a + b, 0);
+      return Number((sum / valid.length).toFixed(2));
+    }
+    function currentTrial() {
+      return state.trials[state.trialIndex];
+    }
+    function resetScores() {
+      state.currentScores = {};
+      RATING_ITEMS.forEach(item => { state.currentScores[item.key] = null; });
+      state.currentNotes = "";
+      $("raterNotes").value = "";
+    }
+    function clearError(id) {
+      $(id).textContent = "";
+      $(id).classList.add("hidden");
+    }
+    function showError(id, msg) {
+      $(id).textContent = msg;
+      $(id).classList.remove("hidden");
+    }
+    function updateProgress() {
+      if (currentTrial() && !$("ratingPage").classList.contains("hidden")) {
+        show("progressPanel");
+        $("progressText").textContent = (state.trialIndex + 1) + " / " + state.trials.length;
+        $("progressFill").style.width = ((state.trialIndex + 1) / state.trials.length * 100) + "%";
+      } else {
+        hide("progressPanel");
+      }
+    }
+    function extractTrials(parsed) {
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.trials)) return parsed.trials;
+      return [];
+    }
+    function toCsv(rows) {
+      if (!rows.length) return "";
+      const headers = [];
+      const seen = {};
+      rows.forEach(row => {
+        Object.keys(row).forEach(key => {
+          if (!seen[key]) {
+            seen[key] = true;
+            headers.push(key);
+          }
+        });
+      });
+      function esc(v) {
+        return '"' + String(v == null ? '' : v).split('"').join('""') + '"';
+      }
+      const lines = [headers.join(",")];
+      rows.forEach(row => {
+        lines.push(headers.map(h => esc(row[h])).join(","));
+      });
+      return lines.join("\n");
+    }
+    function renderRatingItems() {
+      const html = RATING_ITEMS.map(item => {
+        let buttons = "";
+        for (let i = 1; i <= 7; i++) {
+          const active = state.currentScores[item.key] === i ? " active" : "";
+          buttons += '<button type="button" class="scale-btn btn-secondary' + active + '" data-key="' + item.key + '" data-value="' + i + '">' + i + '</button>';
+        }
+        return '<div class="scale-box">'
+          + '<div class="small" style="font-weight:700;line-height:1.8;">' + item.label + '</div>'
+          + '<div class="scale-buttons">' + buttons + '</div>'
+          + '<div class="anchors"><span>' + item.left + '</span><span>' + item.right + '</span></div>'
+          + '</div>';
+      }).join("");
+      $("ratingItems").innerHTML = html;
+      Array.from(document.querySelectorAll("#ratingItems [data-key]")).forEach(btn => {
+        btn.addEventListener("click", function () {
+          state.currentScores[this.getAttribute("data-key")] = Number(this.getAttribute("data-value"));
+          clearError("ratingError");
+          renderRatingItems();
+        });
+      });
+    }
+    function renderCurrentTrial() {
+      const t = currentTrial();
+      $("ratingTitle").textContent = '评分 Trial ' + (state.trialIndex + 1) + ' / ' + state.trials.length;
+      $("scenarioTypeBadge").textContent = t.scenario_type || "未标注类型";
+      $("scenarioTitleBadge").textContent = t.scenario_title || "未标注标题";
+      $("scenarioText").textContent = t.scenario_text || "未提供情境文本";
+      $("finalText").textContent = t.final_text || "未提供最终文本";
+      $("processInfoText").innerHTML =
+        '路径：' + (t.pathway_name || '未记录') + '<br>' +
+        '分配准备时间：' + (t.planning_seconds_assigned ?? '未记录') + '<br>' +
+        '是否允许修改：' + (Number(t.revision_allowed) === 1 ? '是' : '否') + '<br>' +
+        '是否实际使用修改：' + (Number(t.used_revision) === 1 ? '是' : '否');
+      if ($("showProcessInfo").checked) show("processInfoBox"); else hide("processInfoBox");
+      renderRatingItems();
+    }
+    function finishRatings() {
+      go("endPage");
+      $("mRater").textContent = state.raterName || "-";
+      $("mCount").textContent = state.responses.length;
+      $("mSource").textContent = state.sourceLabel || "-";
+      $("mFormat").textContent = state.exportFormat;
+      const summaryHtml = RATING_ITEMS.map(item => {
+        const mean = average(state.responses.map(row => row[item.key]));
+        const width = mean / 7 * 100;
+        return '<div class="bar-row">'
+          + '<div class="small">' + item.shortLabel + '</div>'
+          + '<div class="bar-track"><div class="bar-fill" style="width:' + width + '%;"></div></div>'
+          + '<div class="small" style="font-weight:700;">' + mean.toFixed(2) + '</div>'
+          + '</div>';
+      }).join("");
+      $("summaryBars").innerHTML = summaryHtml;
+    }
+    function selectExportText() {
+      const textarea = $("exportText");
+      textarea.focus();
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      try {
+        const ok = document.execCommand("copy");
+        $("copyHint").textContent = ok ? "已复制到剪贴板。" : "内容已选中，请按 Cmd/Ctrl + C 手动复制。";
+      } catch (e) {
+        $("copyHint").textContent = "内容已选中，请按 Cmd/Ctrl + C 手动复制。";
+      }
+    }
+
+    $("enterRatingBtn").addEventListener("click", () => go("consentPage"));
+    $("backFromConsentBtn").addEventListener("click", () => go("landingPage"));
+    $("backToConsentBtn").addEventListener("click", () => go("consentPage"));
+    $("backFromLoadBtn").addEventListener("click", () => go("instructionPage"));
+    $("backHomeBtn").addEventListener("click", () => {
+      state.raterName = "";
+      state.raterId = "";
+      state.consentAt = null;
+      state.trials = [];
+      state.sourceLabel = "";
+      state.trialIndex = 0;
+      state.responses = [];
+      state.exportFormat = "未生成";
+      $("exportText").value = "";
+      $("copyHint").textContent = "";
+      go("landingPage");
+    });
+
+    $("consentNextBtn").addEventListener("click", () => {
+      clearError("consentError");
+      const name = $("raterName").value.trim();
+      const id = $("raterId").value.trim();
+      const ok = $("c1").checked && $("c2").checked && $("c3").checked && $("c4").checked;
+      if (!name || !id) {
+        showError("consentError", "请填写评分者姓名和评分者编号。");
+        return;
+      }
+      if (!ok) {
+        showError("consentError", "请在确认理解并同意后继续。");
+        return;
+      }
+      state.raterName = name;
+      state.raterId = id;
+      state.consentAt = new Date().toISOString();
+      go("instructionPage");
+    });
+
+    $("toLoadBtn").addEventListener("click", () => go("loadPage"));
+
+    $("trialFile").addEventListener("change", async (e) => {
+      clearError("loadError");
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const extracted = extractTrials(parsed).map((row, i) => Object.assign({}, row, {
+          trial_id: row.trial_id || (row.participant_id || "P") + "_" + (row.trial_index || (i + 1))
+        }));
+        if (!extracted.length) {
+          showError("loadError", "未识别到有效 trial 数据。请上传 Study 2 导出的 JSON 文件。");
+          return;
+        }
+        state.trials = shuffle(extracted);
+        state.sourceLabel = file.name;
+        state.trialIndex = 0;
+        state.responses = [];
+        resetScores();
+        renderCurrentTrial();
+        go("ratingPage");
+      } catch (err) {
+        showError("loadError", "文件读取失败。请确认上传的是 JSON 格式结果文件。");
+      }
+    });
+
+    $("useDemoBtn").addEventListener("click", () => {
+      state.trials = shuffle(DEMO_TRIALS.slice());
+      state.sourceLabel = "内置示例材料";
+      state.trialIndex = 0;
+      state.responses = [];
+      resetScores();
+      renderCurrentTrial();
+      go("ratingPage");
+    });
+
+    $("showProcessInfo").addEventListener("change", () => {
+      if ($("showProcessInfo").checked) show("processInfoBox"); else hide("processInfoBox");
+    });
+
+    $("saveRatingBtn").addEventListener("click", () => {
+      clearError("ratingError");
+      const complete = RATING_ITEMS.every(item => state.currentScores[item.key] !== null);
+      if (!complete) {
+        showError("ratingError", "请完成所有评分后再继续。");
+        return;
+      }
+      const t = currentTrial();
+      state.currentNotes = $("raterNotes").value;
+      const row = {
+        rater_name: state.raterName,
+        rater_id: state.raterId,
+        consent_timestamp_iso: state.consentAt,
+        rated_at_iso: new Date().toISOString(),
+        rating_order: state.trialIndex + 1,
+        source_file_label: state.sourceLabel,
+        trial_id: t.trial_id,
+        participant_id: t.participant_id || "",
+        original_trial_index: t.trial_index || "",
+        scenario_id: t.scenario_id || "",
+        scenario_type: t.scenario_type || "",
+        scenario_title: t.scenario_title || "",
+        final_text: t.final_text || "",
+        notes: state.currentNotes
+      };
+      RATING_ITEMS.forEach(item => { row[item.key] = state.currentScores[item.key]; });
+      state.responses.push(row);
+      if (state.trialIndex + 1 >= state.trials.length) {
+        finishRatings();
+        return;
+      }
+      state.trialIndex += 1;
+      resetScores();
+      renderCurrentTrial();
+      updateProgress();
+    });
+
+    $("makeJsonBtn").addEventListener("click", () => {
+      const payload = {
+        study_title: "Study 3：回应后果评估实验",
+        exported_at: new Date().toISOString(),
+        rater_name: state.raterName,
+        rater_id: state.raterId,
+        source_file_label: state.sourceLabel,
+        rating_count: state.responses.length,
+        ratings: state.responses
+      };
+      $("exportText").value = JSON.stringify(payload, null, 2);
+      state.exportFormat = "JSON";
+      $("mFormat").textContent = state.exportFormat;
+      $("copyHint").textContent = "JSON 文本已生成。可点击“选中导出文本”后复制保存。";
+    });
+
+    $("makeCsvBtn").addEventListener("click", () => {
+      $("exportText").value = toCsv(state.responses);
+      state.exportFormat = "CSV";
+      $("mFormat").textContent = state.exportFormat;
+      $("copyHint").textContent = "CSV 文本已生成。可点击“选中导出文本”后复制保存。";
+    });
+
+    $("selectExportBtn").addEventListener("click", selectExportText);
+
+    go("landingPage");
+  </script>
+</body>
+</html>

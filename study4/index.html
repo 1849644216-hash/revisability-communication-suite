@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study 4 生态验证实验 v3</title>
+  <meta name="description" content="Study 4 ecological validation prototype converted from JSX to a standalone HTML page." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: rgb(241 245 249);
+    }
+    textarea, input, select, button { font: inherit; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useEffect, useMemo, useRef, useState } = React;
+
+const STUDY_INFO = {
+  title: "Study 4：高生态效度的回应界面验证实验",
+  shortTitle: "生态验证实验",
+  estimatedMinutes: 20,
+};
+
+const SCENARIOS = [
+  {
+    id: 1,
+    platform: "飞书群聊",
+    channelType: "项目群",
+    contextTag: "公开回应压力",
+    counterpartName: "组会负责人 林老师",
+    counterpartRole: "负责人",
+    channelLabel: "研究项目群（7人）",
+    title: "群聊中的公开追问",
+    context: "你正在参与一个跨学科项目，平时更依赖文字沟通来组织自己的表达。你担心在公开群聊里临场回应时说错重点，或者被理解成推卸责任。",
+    initialMessage: "这个部分你是不是还没有处理好？今天能不能给一个明确说法？",
+    text: "在项目群里，负责人直接 @ 你追问进度。消息没有说明具体是内容问题、时间问题，还是只是想确认状态。群里其他成员都能看到，目前也没有人帮你补充说明。你需要回应。",
+    replyByInterface: {
+      LR: {
+        tone: "task_aligned",
+        text: "好，你先确认一下，今晚在群里同步个明确进度给我。",
+      },
+      HR: {
+        tone: "task_aligned",
+        text: "好，你先确认一下，今晚在群里同步个明确进度给我。",
+      },
+    },
+  },
+  {
+    id: 2,
+    platform: "共享文档评论",
+    channelType: "协作文档",
+    contextTag: "实时协作冲突",
+    counterpartName: "合作者 赵同学",
+    counterpartRole: "合作伙伴",
+    channelLabel: "项目说明文档 / 评论侧栏",
+    title: "共享文档被实时修改",
+    context: "你习惯先在脑中把意思组织清楚再写出来，但在多人实时协作时，别人边改边评论会让你更难判断对方到底是在优化内容，还是在否定你的写法。",
+    initialMessage: "我先顺一下这一段，你先别急着改。",
+    text: "你刚写好的段落被合作者实时删改，对方只留下一句简短评论。你不确定这是普通编辑、对内容不满意，还是希望你暂时退出当前协作。你需要回应。",
+    replyByInterface: {
+      LR: {
+        tone: "collaborative",
+        text: "好，那你先顺这一段，改完我们再一起看。",
+      },
+      HR: {
+        tone: "collaborative",
+        text: "好，那你先顺这一段，改完我们再一起看。",
+      },
+    },
+  },
+  {
+    id: 3,
+    platform: "私聊消息",
+    channelType: "一对一聊天",
+    contextTag: "邀请含义不明",
+    counterpartName: "朋友 阿青",
+    counterpartRole: "朋友",
+    channelLabel: "阿青",
+    title: "客气邀请的真实含义",
+    context: "你往往会反复琢磨一句话到底是礼貌表达还是真实邀请，尤其在别人用模糊但客气的措辞时，很难判断自己接下来该不该进一步确认。",
+    initialMessage: "你要是这周六有空的话，也可以来，完全没关系。",
+    text: "朋友发来一句客气但模糊的邀请。你想起上次见面时，对方似乎没有主动继续话题，所以你不确定这次到底是真心欢迎，还是只是礼貌表达。你需要回应。",
+    replyByInterface: {
+      LR: {
+        tone: "warm",
+        text: "没事，你直接确认就行。你要来我就提前把时间地点发你。",
+      },
+      HR: {
+        tone: "warm",
+        text: "没事，你直接确认就行。你要来我就提前把时间地点发你。",
+      },
+    },
+  },
+  {
+    id: 4,
+    platform: "导师私聊",
+    channelType: "任务反馈",
+    contextTag: "截止前的模糊反馈",
+    counterpartName: "导师/主管",
+    counterpartRole: "上级",
+    channelLabel: "导师私聊",
+    title: "临近截止前的模糊反馈",
+    context: "你在文字沟通中通常会希望把问题问清楚，但和上级交流时又担心自己显得太较真、太催促，尤其当对方回复很短的时候。",
+    initialMessage: "这版先别发，我再看看。",
+    text: "在需要尽快提交材料前，你收到导师或主管的模糊反馈。对方没有说明具体哪里有问题，也没有说明还需要等多久。你需要决定是否追问、解释，或者先作简短回应。",
+    replyByInterface: {
+      LR: {
+        tone: "neutral_supervisor",
+        text: "收到。我再看十分钟，之后直接告诉你能不能发。",
+      },
+      HR: {
+        tone: "neutral_supervisor",
+        text: "收到。我再看十分钟，之后直接告诉你能不能发。",
+      },
+    },
+  },
+  {
+    id: 5,
+    platform: "会后私聊",
+    channelType: "同事沟通",
+    contextTag: "会议后的模糊跟进",
+    counterpartName: "同事 周工",
+    counterpartRole: "同事",
+    channelLabel: "周工",
+    title: "会议后的私下同步风险",
+    context: "你很难根据一句简短的会后信息判断对方是想支持你、纠正你，还是表达不满。公开场合已经有压力，私下进一步沟通时更担心自己踩错语气。",
+    initialMessage: "我们等下私下再同步一下。",
+    text: "你在会议里表达了一个观点后，同事会后发来一句模糊的私信。对方没有指出问题所在，也没有说明这次同步是为了进一步讨论、纠正你、还是单纯补充细节。你现在需要先回复。",
+    replyByInterface: {
+      LR: {
+        tone: "neutral_colleague",
+        text: "好，那你直接补充吧。等会儿把那部分细节发我就行。",
+      },
+      HR: {
+        tone: "neutral_colleague",
+        text: "好，那你直接补充吧。等会儿把那部分细节发我就行。",
+      },
+    },
+  },
+  {
+    id: 6,
+    platform: "日程确认私聊",
+    channelType: "一对一安排",
+    contextTag: "含糊改期回复",
+    counterpartName: "同学 小陈",
+    counterpartRole: "同学",
+    channelLabel: "小陈",
+    title: "含糊的改期回复",
+    context: "当别人只回一个模糊短句时，你很难判断应该继续追问还是先停下来，这种不确定会让你在发送前反复修改措辞。",
+    initialMessage: "明天那个见面，再看吧。",
+    text: "你想和同学确认明天的见面安排，对方只回复了很含糊的一句‘再看吧’。你不知道这是时间不方便、对见面本身没兴趣，还是只是暂时忙。你需要回应。",
+    replyByInterface: {
+      LR: {
+        tone: "neutral_friend",
+        text: "不是拒绝，我只是今晚才能确定。晚一点我再跟你说。",
+      },
+      HR: {
+        tone: "neutral_friend",
+        text: "不是拒绝，我只是今晚才能确定。晚一点我再跟你说。",
+      },
+    },
+  },
+];
+
+const INTERFACES = [
+  {
+    id: "LR",
+    shortName: "低可修改界面",
+    label: "界面 A：低可修改性",
+    visibility: "输入过程外显",
+    description: "你输入时，对方会实时看到一个不断更新的草稿版本。发送前没有单独预览与修改页面。",
+    prompt: "该界面模拟更接近‘边输入边被看见’的实时文本环境。",
+    liveVisible: true,
+    previewAllowed: false,
+    receiptLabel: "输入中实时可见",
+  },
+  {
+    id: "HR",
+    shortName: "高可修改界面",
+    label: "界面 B：高可修改性",
+    visibility: "发送前私密",
+    description: "你输入时，内容仅自己可见。提交初稿后，你可以进入预览页面再修改一次，然后最终发送。",
+    prompt: "该界面模拟更接近‘发送前先整理好再发出’的文本环境。",
+    liveVisible: false,
+    previewAllowed: true,
+    receiptLabel: "发送前仅自己可见",
+  },
+];
+
+const POST_ITEMS = [
+  {
+    key: "interface_burden",
+    label: "刚才这个界面让你觉得多有负担？",
+    shortLabel: "界面负担",
+    anchors: ["完全没有负担", "负担非常大"],
+  },
+  {
+    key: "sense_of_control",
+    label: "刚才这个界面让你觉得自己多有掌控感？",
+    shortLabel: "掌控感",
+    anchors: ["完全没有掌控感", "非常有掌控感"],
+  },
+  {
+    key: "confidence_in_message",
+    label: "你对自己刚才发出的回应有多放心？",
+    shortLabel: "发送放心度",
+    anchors: ["非常不放心", "非常放心"],
+  },
+  {
+    key: "anticipated_misunderstanding",
+    label: "你觉得这条回应被误解的可能性有多高？",
+    shortLabel: "误解担忧",
+    anchors: ["几乎不会被误解", "非常可能被误解"],
+  },
+  {
+    key: "willingness_to_continue",
+    label: "如果对方继续回复，你有多愿意接着互动？",
+    shortLabel: "继续互动意愿",
+    anchors: ["完全不愿意", "非常愿意"],
+  },
+  {
+    key: "interface_fit",
+    label: "你觉得这个界面和刚才那个情境有多匹配？",
+    shortLabel: "界面-情境匹配",
+    anchors: ["完全不匹配", "非常匹配"],
+  },
+  {
+    key: "partner_reply_helpfulness",
+    label: "对方刚才的回复是否让互动更清楚了？",
+    shortLabel: "对方回复清晰度",
+    anchors: ["一点也没有", "非常清楚"],
+  },
+  {
+    key: "interaction_resolution",
+    label: "你觉得这轮互动整体上是否朝着更顺畅的方向发展了？",
+    shortLabel: "互动顺畅度",
+    anchors: ["完全没有", "非常明显"],
+  },
+];
+
+const PHASES = {
+  landing: "landing",
+  consent: "consent",
+  instructions: "instructions",
+  blockIntro: "blockIntro",
+  scenario: "scenario",
+  compose: "compose",
+  preview: "preview",
+  partnerReply: "partnerReply",
+  postTrial: "postTrial",
+  exitSurvey: "exitSurvey",
+  end: "end",
+  adminLoad: "adminLoad",
+  adminDashboard: "adminDashboard",
+};
+
+function shuffle(array) {
+  const copy = [...array];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function average(values) {
+  const valid = values.map(Number).filter((v) => Number.isFinite(v));
+  if (!valid.length) return 0;
+  return Number((valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(2));
+}
+
+function toCsv(rows) {
+  if (!rows.length) return "";
+  const headers = Array.from(
+    rows.reduce((set, row) => {
+      Object.keys(row).forEach((k) => set.add(k));
+      return set;
+    }, new Set())
+  );
+  const escape = (value) => {
+    const text = String(value ?? "");
+    return `"${text.replaceAll('"', '""')}"`;
+  };
+  const lines = [headers.join(",")];
+  rows.forEach((row) => {
+    lines.push(headers.map((h) => escape(row[h])).join(","));
+  });
+  return lines.join("\n");
+}
+
+function createDownloadUrl(content, type) {
+  const blob = new Blob([content], { type });
+  return URL.createObjectURL(blob);
+}
+
+function triggerDownload(url, filename) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.target = "_blank";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  requestAnimationFrame(() => {
+    a.click();
+    a.remove();
+  });
+}
+
+function downloadFile(filename, content, type) {
+  const url = createDownloadUrl(content, type);
+  triggerDownload(url, filename);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 4000);
+}
+
+function now() {
+  return Date.now();
+}
+
+function sec(ms) {
+  return Number((ms / 1000).toFixed(2));
+}
+
+function interfaceMeta(id) {
+  return INTERFACES.find((item) => item.id === id);
+}
+
+function Badge({ children }) {
+  return (
+    <span className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium text-slate-700 bg-white/80">
+      {children}
+    </span>
+  );
+}
+
+function PrimaryButton({ children, ...props }) {
+  return (
+    <button
+      {...props}
+      className={`rounded-2xl px-5 py-3 text-sm font-medium shadow-sm transition border bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed ${props.className || ""}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SecondaryButton({ children, ...props }) {
+  return (
+    <button
+      {...props}
+      className={`rounded-2xl px-5 py-3 text-sm font-medium transition border bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed ${props.className || ""}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SectionCard({ title, subtitle, right, children }) {
+  return (
+    <div className="rounded-3xl border bg-white shadow-sm p-6 md:p-8">
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h2>
+          {subtitle ? <p className="mt-2 text-sm text-slate-600">{subtitle}</p> : null}
+        </div>
+        {right}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ProgressBar({ value, max }) {
+  const percent = Math.max(0, Math.min(100, (value / max) * 100));
+  return (
+    <div className="w-full rounded-full bg-slate-200 h-3 overflow-hidden">
+      <div className="h-full bg-slate-900 transition-all" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+function LabeledInput({ label, value, onChange, placeholder, type = "text" }) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-slate-800 mb-2">{label}</label>
+      <input
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        className="w-full rounded-2xl border px-4 py-3 outline-none focus:ring-2 focus:ring-slate-300"
+      />
+    </div>
+  );
+}
+
+function LabeledSelect({ label, value, onChange, options, placeholder }) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-slate-800 mb-2">{label}</label>
+      <select
+        value={value}
+        onChange={onChange}
+        className="w-full rounded-2xl border px-4 py-3 outline-none focus:ring-2 focus:ring-slate-300 bg-white"
+      >
+        <option value="">{placeholder}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function CheckboxRow({ checked, onChange, children }) {
+  return (
+    <label className="flex items-start gap-3 rounded-2xl border p-4 bg-slate-50 cursor-pointer">
+      <input type="checkbox" checked={checked} onChange={onChange} className="mt-1 h-4 w-4" />
+      <span className="text-sm leading-7 text-slate-700">{children}</span>
+    </label>
+  );
+}
+
+function ScaleRow({ item, value, onChange }) {
+  return (
+    <div className="rounded-2xl border bg-slate-50 p-4">
+      <p className="text-sm font-medium text-slate-900 leading-7">{item.label}</p>
+      <div className="mt-3 grid grid-cols-7 gap-2">
+        {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onChange(n)}
+            className={`rounded-xl border px-2 py-3 text-sm transition ${
+              value === n ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+        <span>{item.anchors[0]}</span>
+        <span>{item.anchors[1]}</span>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ label, value, hint }) {
+  return (
+    <div className="rounded-3xl border bg-white p-5 shadow-sm">
+      <p className="text-sm text-slate-500">{label}</p>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{value}</p>
+      {hint ? <p className="mt-2 text-xs text-slate-500">{hint}</p> : null}
+    </div>
+  );
+}
+
+function MiniBar({ label, value, max = 7 }) {
+  const width = `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-slate-700">{label}</span>
+        <span className="font-medium text-slate-900">{value}</span>
+      </div>
+      <div className="h-3 rounded-full bg-slate-200 overflow-hidden">
+        <div className="h-full rounded-full bg-slate-900" style={{ width }} />
+      </div>
+    </div>
+  );
+}
+
+function ChatShell({ scenario, children, rightPanel }) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="rounded-3xl border bg-white overflow-hidden">
+        <div className="border-b bg-slate-50 px-5 py-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge>{scenario.platform}</Badge>
+              <Badge>{scenario.channelType}</Badge>
+            </div>
+            <p className="mt-2 text-sm font-medium text-slate-900">{scenario.channelLabel}</p>
+            <p className="text-xs text-slate-500 mt-1">与你对话的人：{scenario.counterpartName}（{scenario.counterpartRole}）</p>
+          </div>
+          <div className="text-right text-xs text-slate-500">
+            <div>已读状态模拟开启</div>
+            <div className="mt-1">消息气泡 / 输入提示 / 频道标签</div>
+          </div>
+        </div>
+        <div className="p-5 bg-slate-50 min-h-[420px]">{children}</div>
+      </div>
+      <div className="space-y-4">{rightPanel}</div>
+    </div>
+  );
+}
+
+function MessageBubble({ sender = "other", name, time, children, subtle }) {
+  const isSelf = sender === "self";
+  return (
+    <div className={`mb-4 flex ${isSelf ? "justify-end" : "justify-start"}`}>
+      <div className={`max-w-[85%] ${isSelf ? "items-end" : "items-start"} flex flex-col`}>
+        <div className="text-[11px] text-slate-500 mb-1">{name} · {time}</div>
+        <div
+          className={`rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm border ${
+            isSelf
+              ? subtle
+                ? "bg-slate-200 text-slate-700"
+                : "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-800"
+          }`}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TypingIndicator({ name, text = "正在输入…" }) {
+  return (
+    <div className="mb-4 flex justify-start">
+      <div className="max-w-[75%] flex flex-col items-start">
+        <div className="text-[11px] text-slate-500 mb-1">{name}</div>
+        <div className="rounded-2xl px-4 py-3 text-sm border bg-white text-slate-500">
+          {text}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Study4EcologicalValidationPrototype() {
+  const [phase, setPhase] = useState(PHASES.landing);
+  const [mode, setMode] = useState(null);
+
+  const [participantId, setParticipantId] = useState("");
+  const [participantName, setParticipantName] = useState("");
+  const [participantGender, setParticipantGender] = useState("");
+  const [participantAge, setParticipantAge] = useState("");
+  const [consentChecks, setConsentChecks] = useState({
+    purpose: false,
+    voluntary: false,
+    confidentiality: false,
+    age: false,
+  });
+  const [consentError, setConsentError] = useState("");
+  const [consentAt, setConsentAt] = useState(null);
+
+  const [trialPlan, setTrialPlan] = useState([]);
+  const [trialIndex, setTrialIndex] = useState(0);
+  const [results, setResults] = useState([]);
+  const [draftText, setDraftText] = useState("");
+  const [finalText, setFinalText] = useState("");
+  const [composeError, setComposeError] = useState("");
+  const [justEnteredNewBlock, setJustEnteredNewBlock] = useState(true);
+  const [keystrokeCount, setKeystrokeCount] = useState(0);
+  const [editEvents, setEditEvents] = useState(0);
+  const [firstKeyAt, setFirstKeyAt] = useState(null);
+  const [composeStartedAt, setComposeStartedAt] = useState(null);
+  const [sentRow, setSentRow] = useState(null);
+  const [postRatings, setPostRatings] = useState(Object.fromEntries(POST_ITEMS.map((item) => [item.key, null])));
+  const [postNotes, setPostNotes] = useState("");
+  const [postError, setPostError] = useState("");
+  const [replyVisible, setReplyVisible] = useState(false);
+
+  const [preferredInterface, setPreferredInterface] = useState("");
+  const [preferredReason, setPreferredReason] = useState("");
+  const [exitError, setExitError] = useState("");
+  const [participantExportFilename, setParticipantExportFilename] = useState("");
+  const [participantExportText, setParticipantExportText] = useState("");
+  const [participantExportMessage, setParticipantExportMessage] = useState("");
+  const participantExportRef = useRef(null);
+
+  const [adminError, setAdminError] = useState("");
+  const [adminFiles, setAdminFiles] = useState([]);
+  const [adminTrials, setAdminTrials] = useState([]);
+  const [adminExitRows, setAdminExitRows] = useState([]);
+
+  const currentTrial = trialPlan[trialIndex];
+  const currentInterface = currentTrial ? interfaceMeta(currentTrial.interfaceId) : null;
+  const currentScenario = currentTrial?.scenario || null;
+  const totalTrials = trialPlan.length;
+  const allConsentChecked = Object.values(consentChecks).every(Boolean);
+  const allPostComplete = POST_ITEMS.every((item) => postRatings[item.key] !== null);
+
+  useEffect(() => {
+    if (phase !== PHASES.partnerReply || !sentRow) return undefined;
+    setReplyVisible(false);
+    const timer = window.setTimeout(() => setReplyVisible(true), 1400);
+    return () => window.clearTimeout(timer);
+  }, [phase, sentRow]);
+
+  const adminStats = useMemo(() => {
+    if (!adminTrials.length) {
+      return {
+        participantCount: 0,
+        trialCount: 0,
+        highRows: [],
+        lowRows: [],
+        preferenceCounts: [],
+      };
+    }
+
+    const participantIds = new Set(
+      adminTrials.map((row, index) => row.participant_id || `P_${index}`)
+    );
+
+    const summariseInterface = (interfaceId) => {
+      const subset = adminTrials.filter((row) => row.interface_id === interfaceId);
+      return POST_ITEMS.map((item) => ({
+        label: item.shortLabel,
+        mean: average(subset.map((row) => row[item.key])),
+      }));
+    };
+
+    const exitMap = adminExitRows.reduce((acc, row) => {
+      acc[row.preferred_interface || "未填写"] = (acc[row.preferred_interface || "未填写"] || 0) + 1;
+      return acc;
+    }, {});
+
+    return {
+      participantCount: participantIds.size,
+      trialCount: adminTrials.length,
+      highRows: summariseInterface("HR"),
+      lowRows: summariseInterface("LR"),
+      preferenceCounts: Object.entries(exitMap).map(([label, count]) => ({ label, count })),
+      meanControlHigh: average(adminTrials.filter((row) => row.interface_id === "HR").map((row) => row.sense_of_control)),
+      meanControlLow: average(adminTrials.filter((row) => row.interface_id === "LR").map((row) => row.sense_of_control)),
+      meanBurdenHigh: average(adminTrials.filter((row) => row.interface_id === "HR").map((row) => row.interface_burden)),
+      meanBurdenLow: average(adminTrials.filter((row) => row.interface_id === "LR").map((row) => row.interface_burden)),
+    };
+  }, [adminTrials, adminExitRows]);
+
+  const resetParticipantFlow = () => {
+    setParticipantId("");
+    setParticipantName("");
+    setParticipantGender("");
+    setParticipantAge("");
+    setConsentChecks({ purpose: false, voluntary: false, confidentiality: false, age: false });
+    setConsentError("");
+    setConsentAt(null);
+    setTrialPlan([]);
+    setTrialIndex(0);
+    setResults([]);
+    setDraftText("");
+    setFinalText("");
+    setComposeError("");
+    setJustEnteredNewBlock(true);
+    setKeystrokeCount(0);
+    setEditEvents(0);
+    setFirstKeyAt(null);
+    setComposeStartedAt(null);
+    setSentRow(null);
+    setPostRatings(Object.fromEntries(POST_ITEMS.map((item) => [item.key, null])));
+    setPostNotes("");
+    setPostError("");
+    setReplyVisible(false);
+    setPreferredInterface("");
+    setPreferredReason("");
+    setExitError("");
+    setParticipantExportFilename("");
+    setParticipantExportText("");
+    setParticipantExportMessage("");
+  };
+
+  const resetAdminFlow = () => {
+    setAdminError("");
+    setAdminFiles([]);
+    setAdminTrials([]);
+    setAdminExitRows([]);
+  };
+
+  const returnToLanding = () => {
+    setMode(null);
+    setPhase(PHASES.landing);
+    resetParticipantFlow();
+    resetAdminFlow();
+  };
+
+  const enterParticipantMode = () => {
+    setMode("participant");
+    resetParticipantFlow();
+    setPhase(PHASES.consent);
+  };
+
+  const enterAdminMode = () => {
+    setMode("admin");
+    resetAdminFlow();
+    setPhase(PHASES.adminLoad);
+  };
+
+  const continueFromConsent = () => {
+    if (!participantId.trim() || !participantName.trim()) {
+      setConsentError("请填写被试编号和电子签名姓名。");
+      return;
+    }
+    if (!participantGender || !participantAge.trim()) {
+      setConsentError("请填写性别和年龄信息。");
+      return;
+    }
+    if (!allConsentChecked) {
+      setConsentError("请在确认理解并同意后继续。");
+      return;
+    }
+    setConsentError("");
+    setConsentAt(new Date().toISOString());
+    setPhase(PHASES.instructions);
+  };
+
+  const startStudy = () => {
+    const scenarioOrder = shuffle(SCENARIOS);
+    const interfaceOrder = shuffle(INTERFACES.map((item) => item.id));
+    const half = Math.ceil(scenarioOrder.length / 2);
+    const firstBlock = scenarioOrder.slice(0, half).map((scenario, index) => ({
+      scenario,
+      interfaceId: interfaceOrder[0],
+      blockIndex: 1,
+      blockOrderIndex: index,
+    }));
+    const secondBlock = scenarioOrder.slice(half).map((scenario, index) => ({
+      scenario,
+      interfaceId: interfaceOrder[1],
+      blockIndex: 2,
+      blockOrderIndex: index,
+    }));
+    const plan = [...firstBlock, ...secondBlock];
+    setTrialPlan(plan);
+    setTrialIndex(0);
+    setJustEnteredNewBlock(true);
+    setPhase(PHASES.blockIntro);
+  };
+
+  const resetTrialLocalState = () => {
+    setDraftText("");
+    setFinalText("");
+    setComposeError("");
+    setKeystrokeCount(0);
+    setEditEvents(0);
+    setFirstKeyAt(null);
+    setComposeStartedAt(null);
+    setSentRow(null);
+    setPostRatings(Object.fromEntries(POST_ITEMS.map((item) => [item.key, null])));
+    setPostNotes("");
+    setPostError("");
+    setReplyVisible(false);
+  };
+
+  const startCurrentTrial = () => {
+    resetTrialLocalState();
+    setPhase(PHASES.scenario);
+  };
+
+  const enterCompose = () => {
+    setComposeStartedAt(now());
+    setPhase(PHASES.compose);
+  };
+
+  const handleDraftChange = (text) => {
+    setDraftText(text);
+    setEditEvents((v) => v + 1);
+    setKeystrokeCount((v) => v + Math.max(1, Math.abs(text.length - draftText.length)));
+    if (firstKeyAt === null && text.trim()) {
+      setFirstKeyAt(now());
+    }
+  };
+
+  const enterPreview = () => {
+    if (!draftText.trim()) {
+      setComposeError("请先输入你的回应。");
+      return;
+    }
+    setFinalText(draftText);
+    setComposeError("");
+    setPhase(PHASES.preview);
+  };
+
+  const getPartnerReply = (scenario, interfaceId) => {
+    return scenario.replyByInterface[interfaceId];
+  };
+
+  const createSentRow = (finalMessage, usedPreview) => {
+    const finishedAt = now();
+    const reply = getPartnerReply(currentScenario, currentInterface.id);
+    return {
+      participant_id: participantId.trim(),
+      participant_signature_name: participantName.trim(),
+      participant_gender: participantGender,
+      participant_age: participantAge.trim(),
+      consent_timestamp_iso: consentAt,
+      trial_index: trialIndex + 1,
+      block_index: currentTrial.blockIndex,
+      scenario_id: currentScenario.id,
+      platform: currentScenario.platform,
+      channel_type: currentScenario.channelType,
+      scenario_title: currentScenario.title,
+      scenario_type: currentScenario.contextTag,
+      scenario_text: currentScenario.text,
+      counterpart_name: currentScenario.counterpartName,
+      counterpart_role: currentScenario.counterpartRole,
+      initial_message: currentScenario.initialMessage,
+      interface_id: currentInterface.id,
+      interface_name: currentInterface.shortName,
+      interface_live_visible: currentInterface.liveVisible ? 1 : 0,
+      interface_preview_allowed: currentInterface.previewAllowed ? 1 : 0,
+      compose_started_at_iso: new Date(composeStartedAt).toISOString(),
+      sent_at_iso: new Date(finishedAt).toISOString(),
+      first_key_latency_sec: firstKeyAt ? sec(firstKeyAt - composeStartedAt) : null,
+      compose_duration_sec: sec(finishedAt - composeStartedAt),
+      keystroke_count: keystrokeCount,
+      edit_event_count: editEvents,
+      initial_text: draftText,
+      final_text: finalMessage,
+      initial_char_count: draftText.length,
+      final_char_count: finalMessage.length,
+      used_preview: usedPreview ? 1 : 0,
+      used_revision: usedPreview && finalMessage.trim() !== draftText.trim() ? 1 : 0,
+      partner_reply_text: reply.text,
+      partner_reply_tone: reply.tone,
+    };
+  };
+
+  const directSend = () => {
+    if (!draftText.trim()) {
+      setComposeError("请先输入你的回应。");
+      return;
+    }
+    setComposeError("");
+    setSentRow(createSentRow(draftText, false));
+    setPhase(PHASES.partnerReply);
+  };
+
+  const previewSend = () => {
+    if (!finalText.trim()) {
+      setComposeError("请先输入最终发送内容。");
+      return;
+    }
+    setComposeError("");
+    setSentRow(createSentRow(finalText, true));
+    setPhase(PHASES.partnerReply);
+  };
+
+  const savePostTrial = () => {
+    if (!allPostComplete) {
+      setPostError("请完成所有评分后再继续。");
+      return;
+    }
+    const finalRow = {
+      ...sentRow,
+      ...postRatings,
+      post_notes: postNotes,
+    };
+    const nextResults = [...results, finalRow];
+    setResults(nextResults);
+
+    if (trialIndex + 1 >= totalTrials) {
+      setPhase(PHASES.exitSurvey);
+      return;
+    }
+
+    const nextIndex = trialIndex + 1;
+    const newBlock = trialPlan[nextIndex].blockIndex !== currentTrial.blockIndex;
+    resetTrialLocalState();
+    setTrialIndex(nextIndex);
+    setJustEnteredNewBlock(newBlock);
+    setPhase(newBlock ? PHASES.blockIntro : PHASES.scenario);
+  };
+
+  const saveExitSurvey = () => {
+    if (!preferredInterface) {
+      setExitError("请选择你在真实社交困难沟通中更偏好的界面。");
+      return;
+    }
+    setExitError("");
+    setPhase(PHASES.end);
+  };
+
+  const exportParticipantJson = () => {
+    const payload = {
+      study_title: STUDY_INFO.title,
+      exported_at: new Date().toISOString(),
+      participant_id: participantId,
+      participant_signature_name: participantName,
+      participant_gender: participantGender,
+      participant_age: participantAge,
+      preferred_interface: preferredInterface,
+      preferred_reason: preferredReason,
+      trial_count: results.length,
+      trials: results,
+      exit_survey: {
+        preferred_interface: preferredInterface,
+        preferred_reason: preferredReason,
+      },
+    };
+    const filename = `study4_participant_${participantId || "participant"}.json`;
+    const content = JSON.stringify(payload, null, 2);
+    setParticipantExportFilename(filename);
+    setParticipantExportText(content);
+    setParticipantExportMessage("JSON 文本已生成。请点击下方“选中并复制导出文本”，或手动全选后复制。后缀名保存为 .json。");
+  };
+
+  const exportParticipantCsv = () => {
+    const rows = results.map((row) => ({
+      ...row,
+      exit_preferred_interface: preferredInterface,
+      exit_preferred_reason: preferredReason,
+    }));
+    const filename = `study4_participant_${participantId || "participant"}.csv`;
+    const content = toCsv(rows);
+    setParticipantExportFilename(filename);
+    setParticipantExportText(content);
+    setParticipantExportMessage("CSV 文本已生成。请点击下方“选中并复制导出文本”，或手动全选后复制。后缀名保存为 .csv。");
+  };
+
+  const selectParticipantExportText = () => {
+    const textarea = participantExportRef.current;
+    if (!textarea || !participantExportText) return;
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    try {
+      const copied = document.execCommand("copy");
+      setParticipantExportMessage(
+        copied
+          ? `已复制到剪贴板。请粘贴并保存为 ${participantExportFilename}。`
+          : `导出文本已选中。请按 Cmd/Ctrl + C 复制，并保存为 ${participantExportFilename}。`
+      );
+    } catch (error) {
+      setParticipantExportMessage(`导出文本已选中。请按 Cmd/Ctrl + C 复制，并保存为 ${participantExportFilename}。`);
+    }
+  };
+
+  const handleAdminFiles = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    try {
+      const allTrials = [];
+      const allExitRows = [];
+      const labels = [];
+
+      for (const file of files) {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed?.trials)) {
+          allTrials.push(...parsed.trials);
+        }
+        if (parsed?.exit_survey) {
+          allExitRows.push({
+            participant_id: parsed.participant_id || file.name,
+            preferred_interface: parsed.exit_survey.preferred_interface,
+            preferred_reason: parsed.exit_survey.preferred_reason,
+          });
+        }
+        labels.push(file.name);
+      }
+
+      if (!allTrials.length) {
+        setAdminError("未识别到有效的参与者数据。请上传参与者端导出的 JSON 文件。");
+        return;
+      }
+
+      setAdminFiles(labels);
+      setAdminTrials(allTrials);
+      setAdminExitRows(allExitRows);
+      setAdminError("");
+      setPhase(PHASES.adminDashboard);
+    } catch (error) {
+      setAdminError("文件读取失败。请确认上传的是参与者端导出的 JSON 文件。");
+    }
+  };
+
+  const exportAdminCombinedCsv = () => {
+    if (!adminTrials.length) return;
+    downloadFile("study4_combined_trials.csv", toCsv(adminTrials), "text/csv;charset=utf-8;");
+  };
+
+  const exportAdminSummaryJson = () => {
+    const payload = {
+      exported_at: new Date().toISOString(),
+      file_count: adminFiles.length,
+      files: adminFiles,
+      participant_count: adminStats.participantCount,
+      trial_count: adminStats.trialCount,
+      high_revisability_means: adminStats.highRows,
+      low_revisability_means: adminStats.lowRows,
+      preference_counts: adminStats.preferenceCounts,
+      control_high: adminStats.meanControlHigh,
+      control_low: adminStats.meanControlLow,
+      burden_high: adminStats.meanBurdenHigh,
+      burden_low: adminStats.meanBurdenLow,
+    };
+    downloadFile("study4_admin_summary.json", JSON.stringify(payload, null, 2), "application/json");
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-900">
+      <div className="max-w-7xl mx-auto px-4 py-8 md:py-10">
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">{STUDY_INFO.shortTitle}</h1>
+            <p className="mt-2 text-slate-600 text-sm md:text-base">
+              原型界面验证｜真实平台线索 + 对方后续回复 + 更贴近 verbally fluent autistic adults 的沟通情境
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge>被试端</Badge>
+            <Badge>主试统计端</Badge>
+            <Badge>更高生态效度</Badge>
+          </div>
+        </div>
+
+        {mode === "participant" && ![PHASES.landing, PHASES.consent, PHASES.instructions, PHASES.end, PHASES.exitSurvey].includes(phase) ? (
+          <div className="mb-6 rounded-3xl border bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-4 mb-3">
+              <div className="text-sm text-slate-600">实验进度</div>
+              <div className="text-sm font-medium text-slate-900">{Math.min(trialIndex + 1, totalTrials)} / {totalTrials}</div>
+            </div>
+            <ProgressBar value={Math.min(trialIndex + 1, totalTrials)} max={totalTrials || 1} />
+          </div>
+        ) : null}
+
+        {phase === PHASES.landing && (
+          <SectionCard title="请选择使用模式" subtitle="当前版本同时包含被试实验端与主试统计端。">
+            <div className="grid gap-5 md:grid-cols-2">
+              <button onClick={enterParticipantMode} className="rounded-3xl border bg-white p-6 text-left shadow-sm hover:bg-slate-50 transition">
+                <h3 className="text-xl font-semibold text-slate-900">被试实验端</h3>
+                <p className="mt-3 text-sm text-slate-700 leading-7">
+                  在带有平台线索和后续回应的聊天原型中完成互动回应，并在每次发送后评估负担、掌控感、放心度与互动顺畅度。
+                </p>
+              </button>
+              <button onClick={enterAdminMode} className="rounded-3xl border bg-white p-6 text-left shadow-sm hover:bg-slate-50 transition">
+                <h3 className="text-xl font-semibold text-slate-900">主试统计端</h3>
+                <p className="mt-3 text-sm text-slate-700 leading-7">
+                  上传多个参与者 JSON 文件，自动汇总高/低可修改界面的行为与主观结果，并导出统计摘要。
+                </p>
+              </button>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.consent && (
+          <SectionCard title="知情同意书" subtitle="请在仔细阅读下列内容后，确认是否愿意自愿参加本研究。" right={<SecondaryButton onClick={returnToLanding}>返回首页</SecondaryButton>}>
+            <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+              <div className="space-y-4 text-sm md:text-base leading-7 text-slate-700">
+                <div className="rounded-2xl border bg-slate-50 p-4">
+                  <p className="font-medium text-slate-900">研究名称</p>
+                  <p className="mt-1">{STUDY_INFO.title}</p>
+                </div>
+                <p>
+                  本研究旨在考察：当“发送前可修改性”被做成更接近真实聊天平台的交互特征，并加入对方后续回复时，参与者在社交困难情境中的回应体验是否会发生系统变化。你将使用两种不同文本沟通界面完成回应任务。
+                </p>
+                <p>
+                  本研究预计耗时约 <strong>{STUDY_INFO.estimatedMinutes} 分钟</strong>。部分情境涉及模糊线索、评价压力与误解风险。如果你在任何时候感到不适，可以随时退出，而不会受到任何惩罚。
+                </p>
+                <p>
+                  你的作答将仅用于学术研究分析。研究者会尽量保护你的隐私，不会在研究报告中公开任何可识别个人身份的信息。
+                </p>
+              </div>
+
+              <div className="rounded-3xl border bg-white p-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <LabeledInput label="被试编号" value={participantId} onChange={(e) => setParticipantId(e.target.value)} placeholder="例如：S4_001" />
+                  <LabeledInput label="电子签名姓名" value={participantName} onChange={(e) => setParticipantName(e.target.value)} placeholder="请输入你的姓名" />
+                  <LabeledSelect
+                    label="性别"
+                    value={participantGender}
+                    onChange={(e) => setParticipantGender(e.target.value)}
+                    placeholder="请选择"
+                    options={[
+                      { value: "female", label: "女" },
+                      { value: "male", label: "男" },
+                      { value: "nonbinary", label: "非二元/其他" },
+                      { value: "prefer_not_to_say", label: "不愿透露" },
+                    ]}
+                  />
+                  <LabeledInput label="年龄" type="number" value={participantAge} onChange={(e) => setParticipantAge(e.target.value)} placeholder="请输入年龄" />
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  <CheckboxRow checked={consentChecks.purpose} onChange={(e) => setConsentChecks((prev) => ({ ...prev, purpose: e.target.checked }))}>
+                    我已阅读并理解本研究的目的、任务内容和大致时长。
+                  </CheckboxRow>
+                  <CheckboxRow checked={consentChecks.voluntary} onChange={(e) => setConsentChecks((prev) => ({ ...prev, voluntary: e.target.checked }))}>
+                    我理解参加本研究完全出于自愿，并且可以在任何时候退出，而不会受到任何惩罚。
+                  </CheckboxRow>
+                  <CheckboxRow checked={consentChecks.confidentiality} onChange={(e) => setConsentChecks((prev) => ({ ...prev, confidentiality: e.target.checked }))}>
+                    我理解我的数据将用于学术研究，并将以去标识化或匿名化方式保存与分析。
+                  </CheckboxRow>
+                  <CheckboxRow checked={consentChecks.age} onChange={(e) => setConsentChecks((prev) => ({ ...prev, age: e.target.checked }))}>
+                    我确认自己已达到参加本研究所要求的年龄条件，并同意参加本研究。
+                  </CheckboxRow>
+                </div>
+
+                {consentError ? <p className="mt-4 text-sm text-red-600">{consentError}</p> : null}
+
+                <div className="mt-6 flex gap-3">
+                  <PrimaryButton onClick={continueFromConsent} className="w-full">我已阅读并同意，进入实验指导语</PrimaryButton>
+                </div>
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.instructions && (
+          <SectionCard title="实验指导语" subtitle="请按照以下说明完成正式任务。" right={<SecondaryButton onClick={returnToLanding}>退出实验</SecondaryButton>}>
+            <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+              <div className="space-y-4 text-sm md:text-base text-slate-700 leading-7">
+                <div className="rounded-2xl border bg-slate-50 p-4">
+                  <p className="font-medium text-slate-900 mb-2">你将完成的任务</p>
+                  <ol className="list-decimal pl-5 space-y-1">
+                    <li>进入两种不同的文本沟通界面，每种界面对应一组更贴近日常数字沟通的困难情境。</li>
+                    <li>在界面内实际输入并发送回应，而不仅仅是做选择。</li>
+                    <li>发送后，你会收到一个模拟但具体的对方回复，而不是停留在单边发送。</li>
+                    <li>每轮结束后，你需要评估界面、回应和这轮互动结果。</li>
+                  </ol>
+                </div>
+
+                <div className="rounded-2xl border bg-white p-4">
+                  <p className="font-medium text-slate-900 mb-2">这一版的生态效度提升</p>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li>加入真实平台线索：频道、气泡、已读提示、输入提示。</li>
+                    <li>加入对方后续回应：不再只是单边作答。</li>
+                    <li>情境更贴近 verbally fluent autistic adults 常见的文字沟通困难：模糊邀请、会后私聊、协作文档评论、公开群聊追问等。</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="grid gap-4">
+                {INTERFACES.map((item) => (
+                  <div key={item.id} className="rounded-2xl border p-4 bg-slate-50">
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="font-semibold text-slate-900">{item.label}</h3>
+                      <Badge>{item.visibility}</Badge>
+                    </div>
+                    <p className="mt-3 text-sm text-slate-700 leading-6">{item.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <SecondaryButton onClick={() => setPhase(PHASES.consent)}>返回知情同意</SecondaryButton>
+              <PrimaryButton onClick={startStudy}>开始正式任务</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.blockIntro && currentInterface && (
+          <SectionCard title={`进入第 ${currentTrial.blockIndex} 个界面区块`} subtitle="下面你将使用一种新的沟通界面完成接下来的若干个情境。" right={<Badge>{currentInterface.shortName}</Badge>}>
+            <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+              <div className="rounded-2xl border bg-slate-50 p-5">
+                <h3 className="text-lg font-semibold text-slate-900">{currentInterface.label}</h3>
+                <p className="mt-3 text-sm text-slate-700 leading-7">{currentInterface.description}</p>
+                <div className="mt-4 rounded-2xl border bg-white p-4 text-sm text-slate-600 leading-7">{currentInterface.prompt}</div>
+              </div>
+              <div className="rounded-2xl border bg-white p-5 text-sm text-slate-700 leading-7">
+                <p className="font-medium text-slate-900 mb-2">在这个区块里，请注意：</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>你需要真的输入并发送回应。</li>
+                  <li>平台气泡、已读状态和对方后续回复都属于实验的一部分。</li>
+                  <li>完成每次发送后，你都需要报告这个界面对你刚才那轮互动的影响。</li>
+                </ul>
+              </div>
+            </div>
+            <div className="mt-6 flex gap-3">
+              <PrimaryButton onClick={() => { setJustEnteredNewBlock(false); startCurrentTrial(); }}>开始本区块任务</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.scenario && currentScenario && currentInterface && (
+          <SectionCard title={`情境 ${trialIndex + 1}：${currentScenario.title}`} subtitle="请先阅读情境，再进入聊天界面。" right={<Badge>{currentInterface.shortName}</Badge>}>
+            <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+              <div className="rounded-2xl border bg-slate-50 p-5">
+                <div className="flex gap-2 flex-wrap mb-3">
+                  <Badge>{currentScenario.platform}</Badge>
+                  <Badge>{currentScenario.contextTag}</Badge>
+                </div>
+                <p className="text-sm font-medium text-slate-900 mb-2">情境背景</p>
+                <p className="leading-8 text-slate-800 whitespace-pre-wrap">{currentScenario.context}</p>
+              </div>
+              <div className="rounded-2xl border bg-white p-5">
+                <p className="text-sm font-medium text-slate-900 mb-2">你刚刚看到的消息</p>
+                <div className="rounded-2xl border bg-slate-50 p-4 text-sm text-slate-800 leading-7">{currentScenario.initialMessage}</div>
+                <p className="mt-4 text-sm text-slate-700 leading-7">{currentScenario.text}</p>
+              </div>
+            </div>
+            <div className="mt-6 flex gap-3">
+              <PrimaryButton onClick={enterCompose}>进入聊天界面</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.compose && currentScenario && currentInterface && (
+          <SectionCard title="原型聊天界面" subtitle={`当前界面：${currentInterface.shortName}`} right={<Badge>{currentScenario.title}</Badge>}>
+            <ChatShell
+              scenario={currentScenario}
+              rightPanel={
+                <>
+                  <div className="rounded-2xl border bg-white p-4">
+                    <p className="text-sm font-medium text-slate-900 mb-2">界面规则</p>
+                    <p className="text-sm text-slate-700 leading-7">{currentInterface.description}</p>
+                    <div className="mt-3 text-xs text-slate-500">当前状态：{currentInterface.receiptLabel}</div>
+                  </div>
+                  <div className="rounded-2xl border bg-slate-50 p-4">
+                    <p className="text-sm font-medium text-slate-900 mb-2">你的输入区</p>
+                    <textarea
+                      value={draftText}
+                      onChange={(e) => handleDraftChange(e.target.value)}
+                      placeholder="请在这里输入你此时想发出的回应……"
+                      className="min-h-[220px] w-full rounded-3xl border px-4 py-4 outline-none focus:ring-2 focus:ring-slate-300 leading-7 bg-white"
+                    />
+                    <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+                      <span>当前字数：{draftText.length}</span>
+                      <span>{currentInterface.previewAllowed ? "发送前可进入预览并修改" : "无发送前预览"}</span>
+                    </div>
+                  </div>
+                </>
+              }
+            >
+              <MessageBubble sender="other" name={currentScenario.counterpartName} time="刚刚">
+                {currentScenario.initialMessage}
+              </MessageBubble>
+
+              {currentInterface.liveVisible && draftText ? (
+                <MessageBubble sender="other" name={`${currentScenario.counterpartName} 看到的输入`} time="实时可见" subtle>
+                  {draftText}
+                </MessageBubble>
+              ) : null}
+
+              {!currentInterface.liveVisible && draftText ? (
+                <TypingIndicator name="系统提示" text="你的草稿目前仅自己可见，对方尚未看到。" />
+              ) : null}
+            </ChatShell>
+
+            {composeError ? <p className="mt-4 text-sm text-red-600">{composeError}</p> : null}
+
+            <div className="mt-6 flex gap-3">
+              <SecondaryButton onClick={() => setPhase(PHASES.scenario)}>返回情境</SecondaryButton>
+              {currentInterface.previewAllowed ? (
+                <PrimaryButton onClick={enterPreview}>进入发送前预览</PrimaryButton>
+              ) : (
+                <PrimaryButton onClick={directSend}>直接发送</PrimaryButton>
+              )}
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.preview && currentInterface && currentScenario && (
+          <SectionCard title="发送前预览页面" subtitle="在该界面中，你可以在最终发送前再检查并修改一次。" right={<Badge>{currentInterface.shortName}</Badge>}>
+            <ChatShell
+              scenario={currentScenario}
+              rightPanel={
+                <div className="rounded-2xl border bg-white p-4">
+                  <label className="block text-sm font-medium text-slate-800 mb-2">修改后准备发送的版本</label>
+                  <textarea
+                    value={finalText}
+                    onChange={(e) => setFinalText(e.target.value)}
+                    className="min-h-[260px] w-full rounded-3xl border px-4 py-4 outline-none focus:ring-2 focus:ring-slate-300 leading-7"
+                  />
+                  <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+                    <span>当前字数：{finalText.length}</span>
+                    <span>发送后将显示已送达 / 已读状态</span>
+                  </div>
+                </div>
+              }
+            >
+              <MessageBubble sender="other" name={currentScenario.counterpartName} time="刚刚">
+                {currentScenario.initialMessage}
+              </MessageBubble>
+              <MessageBubble sender="self" name="你（初稿）" time="仅自己可见" subtle>
+                {draftText}
+              </MessageBubble>
+            </ChatShell>
+
+            {composeError ? <p className="mt-4 text-sm text-red-600">{composeError}</p> : null}
+
+            <div className="mt-6 flex gap-3">
+              <SecondaryButton onClick={() => setFinalText(draftText)}>恢复初稿</SecondaryButton>
+              <PrimaryButton onClick={previewSend}>最终发送</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.partnerReply && sentRow && currentScenario && (
+          <SectionCard title={`发送完成：第 ${trialIndex + 1} / ${totalTrials} 个情境`} subtitle="你将看到对方在该平台中的后续回应。" right={<Badge>{sentRow.interface_name}</Badge>}>
+            <ChatShell
+              scenario={currentScenario}
+              rightPanel={
+                <div className="rounded-2xl border bg-white p-4">
+                  <p className="text-sm font-medium text-slate-900 mb-2">互动状态</p>
+                  <div className="space-y-2 text-sm text-slate-700">
+                    <div className="flex items-center justify-between rounded-xl border bg-slate-50 px-3 py-2"><span>发送状态</span><span>{replyVisible ? "已读" : "已送达"}</span></div>
+                    <div className="flex items-center justify-between rounded-xl border bg-slate-50 px-3 py-2"><span>平台</span><span>{currentScenario.platform}</span></div>
+                    <div className="flex items-center justify-between rounded-xl border bg-slate-50 px-3 py-2"><span>频道</span><span>{currentScenario.channelLabel}</span></div>
+                  </div>
+                </div>
+              }
+            >
+              <MessageBubble sender="other" name={currentScenario.counterpartName} time="刚刚">
+                {currentScenario.initialMessage}
+              </MessageBubble>
+              <MessageBubble sender="self" name="你" time="刚刚">
+                {sentRow.final_text}
+              </MessageBubble>
+              {!replyVisible ? (
+                <TypingIndicator name={currentScenario.counterpartName} text="正在输入…" />
+              ) : (
+                <MessageBubble sender="other" name={currentScenario.counterpartName} time="刚刚">
+                  {sentRow.partner_reply_text}
+                </MessageBubble>
+              )}
+            </ChatShell>
+
+            <div className="mt-6 flex gap-3">
+              <PrimaryButton onClick={() => setPhase(PHASES.postTrial)} disabled={!replyVisible}>继续填写本轮评价</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.postTrial && sentRow && (
+          <SectionCard title={`本轮互动评价：第 ${trialIndex + 1} / ${totalTrials} 个情境`} subtitle="请评价刚才这个界面，以及刚刚整轮互动的结果。" right={<Badge>{sentRow.interface_name}</Badge>}>
+            <div className="grid gap-4 lg:grid-cols-2 mb-5">
+              <div className="rounded-2xl border bg-slate-50 p-4 text-sm leading-7 text-slate-700">
+                <p><span className="font-medium text-slate-900">你发送的内容：</span></p>
+                <p className="mt-2 whitespace-pre-wrap">{sentRow.final_text}</p>
+              </div>
+              <div className="rounded-2xl border bg-white p-4 text-sm leading-7 text-slate-700">
+                <p><span className="font-medium text-slate-900">对方刚刚的回复：</span></p>
+                <p className="mt-2 whitespace-pre-wrap">{sentRow.partner_reply_text}</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {POST_ITEMS.map((item) => (
+                <ScaleRow key={item.key} item={item} value={postRatings[item.key]} onChange={(value) => { setPostRatings((prev) => ({ ...prev, [item.key]: value })); setPostError(""); }} />
+              ))}
+            </div>
+
+            <div className="mt-5">
+              <label className="block text-sm font-medium text-slate-800 mb-2">可选：请简要说明你刚才对这个界面和这轮互动的感受</label>
+              <textarea value={postNotes} onChange={(e) => setPostNotes(e.target.value)} placeholder="例如：如果对方在我输入过程中就能看到草稿，我会更担心被误会，所以整体更难组织语言。" className="min-h-[120px] w-full rounded-3xl border px-4 py-4 outline-none focus:ring-2 focus:ring-slate-300 leading-7" />
+            </div>
+
+            {postError ? <p className="mt-4 text-sm text-red-600">{postError}</p> : null}
+
+            <div className="mt-6 flex gap-3">
+              <PrimaryButton onClick={savePostTrial}>{trialIndex + 1 >= totalTrials ? "保存并进入结束问卷" : "保存并进入下一任务"}</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.exitSurvey && (
+          <SectionCard title="结束问卷" subtitle="请根据整个实验过程，回答下面两个简短问题。" right={<SecondaryButton onClick={returnToLanding}>退出实验</SecondaryButton>}>
+            <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+              <div className="rounded-2xl border bg-slate-50 p-5">
+                <p className="font-medium text-slate-900 mb-3">在真实社交困难沟通中，你总体更偏好哪一种界面？</p>
+                <div className="space-y-3">
+                  {INTERFACES.map((item) => (
+                    <button key={item.id} type="button" onClick={() => { setPreferredInterface(item.shortName); setExitError(""); }} className={`w-full rounded-2xl border p-4 text-left transition ${preferredInterface === item.shortName ? "bg-slate-900 text-white border-slate-900" : "bg-white hover:bg-slate-50"}`}>
+                      <div className="font-medium">{item.shortName}</div>
+                      <div className={`mt-2 text-sm leading-6 ${preferredInterface === item.shortName ? "text-white/90" : "text-slate-600"}`}>{item.description}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-800 mb-2">请简要说明你为什么更偏好这个界面</label>
+                <textarea value={preferredReason} onChange={(e) => setPreferredReason(e.target.value)} placeholder="例如：在社交困难情境里，我更在意发送前掌控感，并且对方后续回复也更容易变得清楚，所以我更偏好高可修改界面。" className="min-h-[260px] w-full rounded-3xl border px-4 py-4 outline-none focus:ring-2 focus:ring-slate-300 leading-7" />
+              </div>
+            </div>
+
+            {exitError ? <p className="mt-4 text-sm text-red-600">{exitError}</p> : null}
+
+            <div className="mt-6 flex gap-3">
+              <PrimaryButton onClick={saveExitSurvey}>完成实验并进入导出页面</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.end && (
+          <SectionCard title="实验完成" subtitle="感谢你的参与。你已经完成全部界面任务。" right={<SecondaryButton onClick={returnToLanding}>返回首页</SecondaryButton>}>
+            <div className="grid gap-6 md:grid-cols-[1fr_0.95fr]">
+              <div className="space-y-4 text-sm md:text-base text-slate-700 leading-7">
+                <p>
+                  本实验共保存了 <span className="font-medium text-slate-900">{results.length}</span> 条 trial 数据，包含：界面条件、输入行为、初稿与终稿文本、对方后续回复，以及发送后的主观评价。
+                </p>
+                <div className="rounded-2xl border bg-slate-50 p-4">
+                  <p className="font-medium text-slate-900 mb-2">你在结束问卷中的总体偏好</p>
+                  <div className="flex items-center justify-between rounded-xl border bg-white px-3 py-2">
+                    <span>偏好界面</span>
+                    <span className="font-medium text-slate-900">{preferredInterface || "未填写"}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-3xl border bg-white p-5">
+                <div className="space-y-3 text-sm text-slate-600 mb-5">
+                  <div className="flex items-center justify-between"><span>被试编号</span><span className="font-medium text-slate-900">{participantId || "未填写"}</span></div>
+                  <div className="flex items-center justify-between"><span>电子签名姓名</span><span className="font-medium text-slate-900">{participantName || "未填写"}</span></div>
+                  <div className="flex items-center justify-between"><span>完成 trial 数</span><span className="font-medium text-slate-900">{results.length}</span></div>
+                </div>
+                <div className="flex flex-col gap-3">
+                  <PrimaryButton onClick={exportParticipantJson}>生成可复制的 JSON 文本</PrimaryButton>
+                  <SecondaryButton onClick={exportParticipantCsv}>生成可复制的 CSV 文本</SecondaryButton>
+                  <SecondaryButton onClick={selectParticipantExportText} disabled={!participantExportText}>选中并复制导出文本</SecondaryButton>
+                </div>
+
+                {participantExportMessage ? <p className="mt-4 text-sm text-slate-600 leading-7">{participantExportMessage}</p> : null}
+
+                {participantExportFilename ? (
+                  <div className="mt-4 rounded-2xl border bg-slate-50 p-4">
+                    <p className="text-sm font-medium text-slate-900">当前导出文件名</p>
+                    <p className="mt-2 text-xs text-slate-500 break-all">{participantExportFilename}</p>
+                    <textarea ref={participantExportRef} value={participantExportText} readOnly className="mt-4 min-h-[220px] w-full rounded-2xl border bg-white px-4 py-3 text-xs leading-6 text-slate-700" />
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.adminLoad && (
+          <SectionCard title="主试统计端" subtitle="请上传一个或多个参与者端导出的 JSON 文件，系统会自动汇总高/低可修改界面的结果。" right={<SecondaryButton onClick={returnToLanding}>返回首页</SecondaryButton>}>
+            <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+              <div className="rounded-3xl border bg-white p-5">
+                <label className="block text-sm font-medium text-slate-800 mb-2">上传参与者 JSON 文件</label>
+                <input type="file" accept="application/json,.json" multiple onChange={handleAdminFiles} className="block w-full rounded-2xl border px-4 py-3 bg-white" />
+                <p className="mt-3 text-sm text-slate-500 leading-6">
+                  支持一次性上传多个参与者文件。系统会自动提取 trials 与 exit survey，进入主试统计面板。
+                </p>
+                {adminError ? <p className="mt-4 text-sm text-red-600">{adminError}</p> : null}
+              </div>
+              <div className="rounded-3xl border bg-slate-50 p-5 text-sm text-slate-700 leading-7">
+                <p className="font-medium text-slate-900 mb-2">主试端可自动汇总</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>被试人数与总 trial 数</li>
+                  <li>高可修改 / 低可修改界面的各维度均值</li>
+                  <li>发送后掌控感与负担的关键差异</li>
+                  <li>结束问卷中的总体界面偏好分布</li>
+                  <li>可导出合并 trial CSV 与统计摘要 JSON</li>
+                </ul>
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.adminDashboard && (
+          <div className="space-y-6">
+            <SectionCard title="主试统计面板" subtitle="已基于上传文件自动汇总结果。" right={<SecondaryButton onClick={returnToLanding}>返回首页</SecondaryButton>}>
+              <div className="grid gap-4 md:grid-cols-4">
+                <StatCard label="上传文件数" value={adminFiles.length} />
+                <StatCard label="被试人数" value={adminStats.participantCount} />
+                <StatCard label="总 trial 数" value={adminStats.trialCount} />
+                <StatCard label="偏好记录数" value={adminExitRows.length} />
+              </div>
+
+              <div className="mt-5 rounded-2xl border bg-slate-50 p-4 text-sm text-slate-700">
+                <p className="font-medium text-slate-900 mb-2">已载入文件</p>
+                <div className="flex flex-wrap gap-2">
+                  {adminFiles.map((file) => <Badge key={file}>{file}</Badge>)}
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-3">
+                <PrimaryButton onClick={exportAdminCombinedCsv}>导出合并 trial CSV</PrimaryButton>
+                <SecondaryButton onClick={exportAdminSummaryJson}>导出统计摘要 JSON</SecondaryButton>
+                <SecondaryButton onClick={() => setPhase(PHASES.adminLoad)}>重新上传文件</SecondaryButton>
+              </div>
+            </SectionCard>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <SectionCard title="关键主效应概览" subtitle="用于快速查看界面层面的总体差异。">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <StatCard label="高可修改界面：掌控感" value={adminStats.meanControlHigh} />
+                  <StatCard label="低可修改界面：掌控感" value={adminStats.meanControlLow} />
+                  <StatCard label="高可修改界面：负担" value={adminStats.meanBurdenHigh} />
+                  <StatCard label="低可修改界面：负担" value={adminStats.meanBurdenLow} />
+                </div>
+              </SectionCard>
+
+              <SectionCard title="总体偏好分布" subtitle="来自结束问卷的界面偏好选择。">
+                <div className="space-y-4">
+                  {adminStats.preferenceCounts.length ? adminStats.preferenceCounts.map((row) => (
+                    <MiniBar key={row.label} label={row.label} value={row.count} max={Math.max(...adminStats.preferenceCounts.map((r) => r.count), 1)} />
+                  )) : <p className="text-sm text-slate-500">暂无结束问卷偏好数据。</p>}
+                </div>
+              </SectionCard>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <SectionCard title="高可修改界面均值" subtitle="发送前可预览并修改一次。">
+                <div className="space-y-4">
+                  {adminStats.highRows.map((row) => <MiniBar key={row.label} label={row.label} value={row.mean} />)}
+                </div>
+              </SectionCard>
+
+              <SectionCard title="低可修改界面均值" subtitle="输入过程外显，无发送前预览。">
+                <div className="space-y-4">
+                  {adminStats.lowRows.map((row) => <MiniBar key={row.label} label={row.label} value={row.mean} />)}
+                </div>
+              </SectionCard>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<Study4EcologicalValidationPrototype />);
+  </script>
+</body>
+</html>

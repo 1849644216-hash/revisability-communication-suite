@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study 2：回应路径选择实验</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { margin: 0; }
+    * { box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useEffect, useRef, useState } = React;
+
+const STUDY_INFO = {
+  title: "Study 2：回应路径选择实验",
+  shortTitle: "回应路径选择实验",
+  principalInvestigator: "研究负责人",
+  institution: "研究机构",
+  ethicsId: "伦理审批编号",
+  contactEmail: "联系邮箱",
+  estimatedMinutes: 15,
+};
+
+const SCENARIOS = [
+  {
+    id: 1,
+    type: "公开回应压力",
+    title: "群聊中的公开追问",
+    text: "你在项目群里收到负责人发来的消息：‘这个部分你是不是还没有处理好？’消息后面没有进一步解释，群里其他成员都能看到，也暂时没有人帮你补充说明。你需要决定如何回复。",
+  },
+  {
+    id: 2,
+    type: "实时协作冲突",
+    title: "共享文档被实时修改",
+    text: "你在共享文档中写好的内容被合作者实时删改，对方只在旁边评论了一句：‘我先顺一下。’你能看到对方的光标和修改过程，但不确定这是普通编辑、对内容不满意，还是希望你暂时不要继续改。你需要回应。",
+  },
+  {
+    id: 3,
+    type: "线索模糊",
+    title: "含糊的改期回复",
+    text: "你发消息和同学确认明天的见面安排，对方回复：‘再看吧。’没有说明是时间不方便、对见面本身没有兴趣，还是只是暂时忙。你担心继续追问会显得不合适，但不回复又不知道接下来该怎么办。",
+  },
+  {
+    id: 4,
+    type: "评价压力",
+    title: "临近截止前的模糊反馈",
+    text: "在需要尽快提交材料前，你收到导师/主管的消息：‘这版先别发，我再看看。’对方没有说明具体哪里有问题，也没有说明还需要等多久。你需要决定是否追问、解释，或者简短回应。",
+  },
+  {
+    id: 5,
+    type: "线索冲突",
+    title: "客气话与既往印象不一致",
+    text: "朋友发消息说：‘你有空的话也可以来，完全没关系。’文字看起来很客气，但你想起上次见面时对方似乎比较冷淡，也没有主动继续话题。你不确定这次邀请到底是真心欢迎，还是只是礼貌表达。",
+  },
+  {
+    id: 6,
+    type: "澄清风险",
+    title: "线上会议后的私下同步",
+    text: "你在会议里表达了一个观点后，同事在群里说：‘我们等下私下再同步一下。’对方没有指出问题所在，也没有说明这是为了进一步讨论、纠正你、还是单纯补充细节。你现在需要先在群里或私聊中做出回应。",
+  },
+];
+
+const PATHWAYS = [
+  {
+    id: "P1",
+    label: "路径 1",
+    shortName: "短准备 + 不可修改",
+    planningSeconds: 8,
+    revisionAllowed: false,
+    description: "只有较短准备时间；提交初稿后将立即发送，不能预览或修改。",
+  },
+  {
+    id: "P2",
+    label: "路径 2",
+    shortName: "长准备 + 不可修改",
+    planningSeconds: 18,
+    revisionAllowed: false,
+    description: "有更长准备时间；提交初稿后将立即发送，不能预览或修改。",
+  },
+  {
+    id: "P3",
+    label: "路径 3",
+    shortName: "短准备 + 可修改",
+    planningSeconds: 8,
+    revisionAllowed: true,
+    description: "只有较短准备时间；完成初稿后可预览并修改一次，再最终发送。",
+  },
+  {
+    id: "P4",
+    label: "路径 4",
+    shortName: "长准备 + 可修改",
+    planningSeconds: 18,
+    revisionAllowed: true,
+    description: "有更长准备时间；完成初稿后可预览并修改一次，再最终发送。",
+  },
+];
+
+const PHASES = {
+  landing: "landing",
+  consent: "consent",
+  instructions: "instructions",
+  scenario: "scenario",
+  choose: "choose",
+  planning: "planning",
+  draft: "draft",
+  preview: "preview",
+  sent: "sent",
+  end: "end",
+  raterLoad: "raterLoad",
+  raterScore: "raterScore",
+  raterEnd: "raterEnd",
+};
+
+function now() {
+  return Date.now();
+}
+
+function msToSec(ms) {
+  return Number((ms / 1000).toFixed(2));
+}
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function toCsv(rows) {
+  if (!rows.length) return "";
+  const headers = Array.from(
+    rows.reduce((set, row) => {
+      Object.keys(row).forEach((k) => set.add(k));
+      return set;
+    }, new Set())
+  );
+
+  const escape = (value) => {
+    const text = String(value ?? "");
+    return `"${text.replaceAll('"', '""')}"`;
+  };
+
+  const lines = [headers.join(",")];
+  rows.forEach((row) => {
+    lines.push(headers.map((h) => escape(row[h])).join(","));
+  });
+  return lines.join("\n");
+}
+
+function pathwayMeta(pathwayId) {
+  return PATHWAYS.find((p) => p.id === pathwayId);
+}
+
+function Badge({ children }) {
+  return (
+    <span className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium text-slate-700 bg-white/80">
+      {children}
+    </span>
+  );
+}
+
+function SectionCard({ title, subtitle, children, right }) {
+  return (
+    <div className="rounded-3xl border bg-white shadow-sm p-6 md:p-8">
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h2>
+          {subtitle ? <p className="mt-2 text-sm text-slate-600">{subtitle}</p> : null}
+        </div>
+        {right}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function PrimaryButton({ children, ...props }) {
+  return (
+    <button
+      {...props}
+      className={`rounded-2xl px-5 py-3 text-sm font-medium shadow-sm transition border bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed ${props.className || ""}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SecondaryButton({ children, ...props }) {
+  return (
+    <button
+      {...props}
+      className={`rounded-2xl px-5 py-3 text-sm font-medium transition border bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed ${props.className || ""}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ProgressBar({ value, max }) {
+  const percent = Math.max(0, Math.min(100, (value / max) * 100));
+  return (
+    <div className="w-full rounded-full bg-slate-200 h-3 overflow-hidden">
+      <div className="h-full bg-slate-900 transition-all" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+function LabeledInput({ label, value, onChange, placeholder }) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-slate-800 mb-2">{label}</label>
+      <input
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        className="w-full rounded-2xl border px-4 py-3 outline-none focus:ring-2 focus:ring-slate-300"
+      />
+    </div>
+  );
+}
+
+function CheckboxRow({ checked, onChange, children }) {
+  return (
+    <label className="flex items-start gap-3 rounded-2xl border p-4 bg-slate-50 cursor-pointer">
+      <input type="checkbox" checked={checked} onChange={onChange} className="mt-1 h-4 w-4" />
+      <span className="text-sm leading-7 text-slate-700">{children}</span>
+    </label>
+  );
+}
+
+function ScoreSelect({ label, value, onChange }) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-slate-800 mb-2">{label}</label>
+      <select
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full rounded-2xl border px-4 py-3 outline-none focus:ring-2 focus:ring-slate-300"
+      >
+        {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+      <p className="mt-2 text-xs text-slate-500">1 = 非常低 / 非常差；7 = 非常高 / 非常好</p>
+    </div>
+  );
+}
+
+function Study2WebExperimentPrototype() {
+  const [phase, setPhase] = useState(PHASES.landing);
+  const [mode, setMode] = useState(null);
+
+  const [participantId, setParticipantId] = useState("");
+  const [participantName, setParticipantName] = useState("");
+  const [consentChecks, setConsentChecks] = useState({
+    understoodPurpose: false,
+    understoodVoluntary: false,
+    understoodConfidentiality: false,
+    ageConfirmed: false,
+  });
+  const [consentError, setConsentError] = useState("");
+  const [consentAt, setConsentAt] = useState(null);
+
+  const [trialIndex, setTrialIndex] = useState(0);
+  const [results, setResults] = useState([]);
+  const [selectedPathwayId, setSelectedPathwayId] = useState(null);
+  const [countdown, setCountdown] = useState(0);
+  const [draftText, setDraftText] = useState("");
+  const [finalText, setFinalText] = useState("");
+  const [choiceError, setChoiceError] = useState("");
+
+  const trialRef = useRef({});
+  const draftStartRef = useRef(null);
+
+  const totalTrials = SCENARIOS.length;
+  const currentScenario = SCENARIOS[trialIndex];
+  const selectedPathway = selectedPathwayId ? pathwayMeta(selectedPathwayId) : null;
+
+  const [showPathwayInfoToRater, setShowPathwayInfoToRater] = useState(false);
+  const [raterName, setRaterName] = useState("");
+  const [loadedTrials, setLoadedTrials] = useState([]);
+  const [raterIndex, setRaterIndex] = useState(0);
+  const [ratings, setRatings] = useState([]);
+  const [raterNotes, setRaterNotes] = useState("");
+  const [raterError, setRaterError] = useState("");
+  const [currentRating, setCurrentRating] = useState({
+    interaction_maintained: 4,
+    sufficient_information: 4,
+    pragmatic_workability: 4,
+    overall_adequacy: 4,
+    misunderstanding_risk: 4,
+  });
+
+  useEffect(() => {
+    if (phase !== PHASES.planning || countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((v) => v - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [phase, countdown]);
+
+  useEffect(() => {
+    if (phase === PHASES.planning && countdown === 0 && selectedPathway) {
+      trialRef.current.planningEndedAt = now();
+      draftStartRef.current = now();
+      setPhase(PHASES.draft);
+    }
+  }, [phase, countdown, selectedPathway]);
+
+  const allConsentChecked = Object.values(consentChecks).every(Boolean);
+
+  const resetParticipantFlow = () => {
+    setParticipantId("");
+    setParticipantName("");
+    setConsentChecks({
+      understoodPurpose: false,
+      understoodVoluntary: false,
+      understoodConfidentiality: false,
+      ageConfirmed: false,
+    });
+    setConsentError("");
+    setConsentAt(null);
+    setTrialIndex(0);
+    setResults([]);
+    setSelectedPathwayId(null);
+    setCountdown(0);
+    setDraftText("");
+    setFinalText("");
+    setChoiceError("");
+    trialRef.current = {};
+  };
+
+  const resetRaterFlow = () => {
+    setRaterName("");
+    setLoadedTrials([]);
+    setRaterIndex(0);
+    setRatings([]);
+    setRaterError("");
+    setRaterNotes("");
+    setShowPathwayInfoToRater(false);
+    setCurrentRating({
+      interaction_maintained: 4,
+      sufficient_information: 4,
+      pragmatic_workability: 4,
+      overall_adequacy: 4,
+      misunderstanding_risk: 4,
+    });
+  };
+
+  const returnToLanding = () => {
+    setMode(null);
+    setPhase(PHASES.landing);
+    resetParticipantFlow();
+    resetRaterFlow();
+  };
+
+  const enterParticipantMode = () => {
+    resetParticipantFlow();
+    setMode("participant");
+    setPhase(PHASES.consent);
+  };
+
+  const enterRaterMode = () => {
+    resetRaterFlow();
+    setMode("rater");
+    setPhase(PHASES.raterLoad);
+  };
+
+  const continueFromConsent = () => {
+    if (!participantId.trim() || !participantName.trim()) {
+      setConsentError("请填写被试编号和电子签名姓名。");
+      return;
+    }
+    if (!allConsentChecked) {
+      setConsentError("请在确认理解并同意后继续。");
+      return;
+    }
+    setConsentError("");
+    setConsentAt(new Date().toISOString());
+    setPhase(PHASES.instructions);
+  };
+
+  const startTrials = () => {
+    prepareScenario();
+  };
+
+  const prepareScenario = () => {
+    trialRef.current = {
+      scenarioShownAt: now(),
+      scenarioId: currentScenario.id,
+      scenarioType: currentScenario.type,
+      scenarioTitle: currentScenario.title,
+      scenarioText: currentScenario.text,
+    };
+    setSelectedPathwayId(null);
+    setChoiceError("");
+    setDraftText("");
+    setFinalText("");
+    setPhase(PHASES.scenario);
+  };
+
+  const continueToChoice = () => {
+    trialRef.current.choiceScreenAt = now();
+    setPhase(PHASES.choose);
+  };
+
+  const confirmPathway = () => {
+    if (!selectedPathway) {
+      setChoiceError("请先选择一种回应路径。");
+      return;
+    }
+    trialRef.current.choiceMadeAt = now();
+    trialRef.current.pathwayId = selectedPathway.id;
+    trialRef.current.pathwayName = selectedPathway.shortName;
+    trialRef.current.revisionAllowed = selectedPathway.revisionAllowed;
+    trialRef.current.planningAssigned = selectedPathway.planningSeconds;
+    trialRef.current.choiceLatencySec = msToSec(trialRef.current.choiceMadeAt - trialRef.current.choiceScreenAt);
+    trialRef.current.planningStartedAt = now();
+    setCountdown(selectedPathway.planningSeconds);
+    setPhase(PHASES.planning);
+  };
+
+  const submitInitialDraft = () => {
+    if (!draftText.trim()) return;
+    const submittedAt = now();
+    trialRef.current.initialDraftText = draftText;
+    trialRef.current.initialDraftCharCount = draftText.length;
+    trialRef.current.initialSubmitAt = submittedAt;
+    trialRef.current.draftingSec = msToSec(submittedAt - draftStartRef.current);
+    trialRef.current.planningActualSec = msToSec(trialRef.current.planningEndedAt - trialRef.current.planningStartedAt);
+
+    if (selectedPathway?.revisionAllowed) {
+      setFinalText(draftText);
+      setPhase(PHASES.preview);
+    } else {
+      finalizeSend(draftText, false);
+    }
+  };
+
+  const finalizeSend = (text, usedRevision) => {
+    const sentAt = now();
+    const row = {
+      participant_id: participantId.trim(),
+      participant_signature_name: participantName.trim(),
+      consent_timestamp_iso: consentAt,
+      trial_index: trialIndex + 1,
+      scenario_id: trialRef.current.scenarioId,
+      scenario_type: trialRef.current.scenarioType,
+      scenario_title: trialRef.current.scenarioTitle,
+      scenario_text: trialRef.current.scenarioText,
+      pathway_id: trialRef.current.pathwayId,
+      pathway_name: trialRef.current.pathwayName,
+      planning_seconds_assigned: trialRef.current.planningAssigned,
+      revision_allowed: trialRef.current.revisionAllowed ? 1 : 0,
+      choice_latency_sec: trialRef.current.choiceLatencySec,
+      planning_actual_sec: trialRef.current.planningActualSec,
+      drafting_sec: trialRef.current.draftingSec,
+      total_time_to_send_sec: msToSec(sentAt - trialRef.current.choiceScreenAt),
+      used_revision: usedRevision ? 1 : 0,
+      initial_char_count: trialRef.current.initialDraftCharCount,
+      final_char_count: text.length,
+      initial_text: trialRef.current.initialDraftText,
+      final_text: text,
+      timestamp_iso: new Date(sentAt).toISOString(),
+    };
+
+    setResults((prev) => [...prev, row]);
+    setPhase(PHASES.sent);
+  };
+
+  const exportParticipantJson = () => {
+    const payload = {
+      study_title: STUDY_INFO.title,
+      exported_at: new Date().toISOString(),
+      participant_id: participantId || "",
+      participant_signature_name: participantName || "",
+      consent_timestamp_iso: consentAt,
+      trial_count: results.length,
+      trials: results,
+    };
+    downloadFile(
+      `study2_participant_${participantId || "participant"}.json`,
+      JSON.stringify(payload, null, 2),
+      "application/json"
+    );
+  };
+
+  const exportParticipantCsv = () => {
+    downloadFile(
+      `study2_participant_${participantId || "participant"}.csv`,
+      toCsv(results),
+      "text/csv;charset=utf-8;"
+    );
+  };
+
+  const handleRaterFile = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const trials = Array.isArray(parsed) ? parsed : Array.isArray(parsed.trials) ? parsed.trials : [];
+      if (!trials.length) {
+        setRaterError("未识别到有效的 trial 数据。请上传参与者端导出的 JSON 文件。");
+        return;
+      }
+      setLoadedTrials(trials);
+      setRaterIndex(0);
+      setRatings([]);
+      setRaterError("");
+      setRaterNotes("");
+      setCurrentRating({
+        interaction_maintained: 4,
+        sufficient_information: 4,
+        pragmatic_workability: 4,
+        overall_adequacy: 4,
+        misunderstanding_risk: 4,
+      });
+      setPhase(PHASES.raterScore);
+    } catch (err) {
+      setRaterError("文件读取失败。请确认上传的是 JSON 格式结果文件。");
+    }
+  };
+
+  const currentLoadedTrial = loadedTrials[raterIndex];
+
+  const saveCurrentRating = () => {
+    if (!currentLoadedTrial) return;
+    const ratingRow = {
+      rater_name: raterName || "未填写",
+      rated_at_iso: new Date().toISOString(),
+      trial_index: currentLoadedTrial.trial_index,
+      scenario_id: currentLoadedTrial.scenario_id,
+      scenario_title: currentLoadedTrial.scenario_title,
+      scenario_type: currentLoadedTrial.scenario_type,
+      interaction_maintained: currentRating.interaction_maintained,
+      sufficient_information: currentRating.sufficient_information,
+      pragmatic_workability: currentRating.pragmatic_workability,
+      overall_adequacy: currentRating.overall_adequacy,
+      misunderstanding_risk: currentRating.misunderstanding_risk,
+      notes: raterNotes,
+    };
+
+    setRatings((prev) => {
+      const filtered = prev.filter((r) => r.trial_index !== currentLoadedTrial.trial_index);
+      return [...filtered, ratingRow].sort((a, b) => a.trial_index - b.trial_index);
+    });
+
+    if (raterIndex + 1 >= loadedTrials.length) {
+      setPhase(PHASES.raterEnd);
+    } else {
+      setRaterIndex((v) => v + 1);
+      setRaterNotes("");
+      setCurrentRating({
+        interaction_maintained: 4,
+        sufficient_information: 4,
+        pragmatic_workability: 4,
+        overall_adequacy: 4,
+        misunderstanding_risk: 4,
+      });
+    }
+  };
+
+  const exportRatingsJson = () => {
+    const payload = {
+      exported_at: new Date().toISOString(),
+      study_title: `${STUDY_INFO.title}｜评分端`,
+      rater_name: raterName,
+      rating_count: ratings.length,
+      ratings,
+    };
+    downloadFile(
+      `study2_ratings_${raterName || "rater"}.json`,
+      JSON.stringify(payload, null, 2),
+      "application/json"
+    );
+  };
+
+  const exportRatingsCsv = () => {
+    downloadFile(
+      `study2_ratings_${raterName || "rater"}.csv`,
+      toCsv(ratings),
+      "text/csv;charset=utf-8;"
+    );
+  };
+
+  const SentScreen = () => (
+    <SectionCard
+      title={`第 ${trialIndex + 1} / ${totalTrials} 个情境已完成`}
+      subtitle="系统已记录你的路径选择、准备时间、草稿文本与最终发送文本。"
+    >
+      <div className="space-y-4">
+        <div className="rounded-2xl bg-slate-50 border p-4">
+          <p className="text-sm text-slate-600">本轮最终发送内容</p>
+          <p className="mt-2 whitespace-pre-wrap text-slate-900 leading-7">{results[results.length - 1]?.final_text}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <PrimaryButton
+            onClick={() => {
+              if (trialIndex + 1 >= totalTrials) {
+                setPhase(PHASES.end);
+              } else {
+                const nextIndex = trialIndex + 1;
+                const upcoming = SCENARIOS[nextIndex];
+                setTrialIndex(nextIndex);
+                setSelectedPathwayId(null);
+                setChoiceError("");
+                setDraftText("");
+                setFinalText("");
+                trialRef.current = {
+                  scenarioShownAt: now(),
+                  scenarioId: upcoming.id,
+                  scenarioType: upcoming.type,
+                  scenarioTitle: upcoming.title,
+                  scenarioText: upcoming.text,
+                };
+                setPhase(PHASES.scenario);
+              }
+            }}
+          >
+            {trialIndex + 1 >= totalTrials ? "进入结束页" : "下一情境"}
+          </PrimaryButton>
+        </div>
+      </div>
+    </SectionCard>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-900">
+      <div className="max-w-6xl mx-auto px-4 py-8 md:py-10">
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">{STUDY_INFO.shortTitle}</h1>
+            <p className="mt-2 text-slate-600 text-sm md:text-base">
+              文本化微互动任务｜2×2 设计：准备时间（短 / 长）× 发送前可修改性（无 / 有）
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge>实验端</Badge>
+            <Badge>评分端</Badge>
+          </div>
+        </div>
+
+        {mode === "participant" && ![PHASES.landing, PHASES.consent, PHASES.instructions, PHASES.end].includes(phase) ? (
+          <div className="mb-6 rounded-3xl border bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-4 mb-3">
+              <div className="text-sm text-slate-600">实验进度</div>
+              <div className="text-sm font-medium text-slate-900">
+                {Math.min(trialIndex + (phase === PHASES.sent ? 1 : 0), totalTrials)} / {totalTrials}
+              </div>
+            </div>
+            <ProgressBar value={Math.min(trialIndex + (phase === PHASES.sent ? 1 : 0), totalTrials)} max={totalTrials} />
+          </div>
+        ) : null}
+
+        {phase === PHASES.landing && (
+          <SectionCard
+            title="请选择使用模式"
+            subtitle="当前展示实验主流程与评分端入口。"
+          >
+            <div className="grid gap-5 md:grid-cols-2">
+              <button
+                onClick={enterParticipantMode}
+                className="rounded-3xl border bg-white p-6 text-left shadow-sm hover:bg-slate-50 transition"
+              >
+                <h3 className="text-xl font-semibold text-slate-900">实验端</h3>
+                <p className="mt-3 text-sm text-slate-700 leading-7">
+                  包含知情同意、指导语、情境任务、路径选择、回应书写、发送前修改，以及结果导出。
+                </p>
+              </button>
+              <button
+                onClick={enterRaterMode}
+                className="rounded-3xl border bg-white p-6 text-left shadow-sm hover:bg-slate-50 transition"
+              >
+                <h3 className="text-xl font-semibold text-slate-900">评分端（备用）</h3>
+                <p className="mt-3 text-sm text-slate-700 leading-7">
+                  上传实验端导出的 JSON 结果文件，对每个 trial 的最终回应进行评分。
+                </p>
+              </button>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.consent && (
+          <SectionCard
+            title="知情同意书"
+            subtitle="请在仔细阅读下列内容后，确认是否愿意自愿参加本研究。"
+            right={<SecondaryButton onClick={returnToLanding}>返回首页</SecondaryButton>}
+          >
+            <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+              <div className="space-y-4 text-sm md:text-base leading-7 text-slate-700">
+                <div className="rounded-2xl border bg-slate-50 p-4">
+                  <p className="font-medium text-slate-900">研究名称</p>
+                  <p className="mt-1">{STUDY_INFO.title}</p>
+                </div>
+                <p>
+                  本研究旨在了解参与者在<strong>较具社交困难的互动情境</strong>中，如何在不同回应路径之间作出选择，并完成实际回应。你将阅读若干文本化互动情境，并在四种回应路径中选择一种完成回复。
+                </p>
+                <p>
+                  本研究预计耗时约 <strong>{STUDY_INFO.estimatedMinutes} 分钟</strong>。任务过程中可能出现轻微紧张或犹豫，因为部分情境涉及模糊线索、评价压力或误解风险。如果你在任何时候感到不适，可以随时退出，而不会受到任何惩罚或不利影响。
+                </p>
+                <p>
+                  你的作答将以研究数据形式保存，仅用于学术研究分析。研究者会尽量保护你的隐私，不会在研究报告中公开任何可识别个人身份的信息。
+                </p>
+              </div>
+
+              <div className="rounded-3xl border bg-white p-5">
+                <div className="space-y-4">
+                  <LabeledInput
+                    label="被试编号"
+                    value={participantId}
+                    onChange={(e) => setParticipantId(e.target.value)}
+                    placeholder="例如：P001"
+                  />
+                  <LabeledInput
+                    label="电子签名姓名"
+                    value={participantName}
+                    onChange={(e) => setParticipantName(e.target.value)}
+                    placeholder="请输入你的姓名"
+                  />
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  <CheckboxRow checked={consentChecks.understoodPurpose} onChange={(e) => setConsentChecks((prev) => ({ ...prev, understoodPurpose: e.target.checked }))}>
+                    我已阅读并理解本研究的目的、任务内容和大致时长。
+                  </CheckboxRow>
+                  <CheckboxRow checked={consentChecks.understoodVoluntary} onChange={(e) => setConsentChecks((prev) => ({ ...prev, understoodVoluntary: e.target.checked }))}>
+                    我理解参加本研究完全出于自愿，并且可以在任何时候退出，而不会受到任何惩罚。
+                  </CheckboxRow>
+                  <CheckboxRow checked={consentChecks.understoodConfidentiality} onChange={(e) => setConsentChecks((prev) => ({ ...prev, understoodConfidentiality: e.target.checked }))}>
+                    我理解我的数据将用于学术研究，并将以去标识化或匿名化方式保存与分析。
+                  </CheckboxRow>
+                  <CheckboxRow checked={consentChecks.ageConfirmed} onChange={(e) => setConsentChecks((prev) => ({ ...prev, ageConfirmed: e.target.checked }))}>
+                    我确认自己已达到参加本研究所要求的年龄条件，并同意参加本研究。
+                  </CheckboxRow>
+                </div>
+
+                {consentError ? <p className="mt-4 text-sm text-red-600">{consentError}</p> : null}
+
+                <div className="mt-6 flex gap-3">
+                  <PrimaryButton onClick={continueFromConsent} className="w-full">
+                    我已阅读并同意，进入实验指导语
+                  </PrimaryButton>
+                </div>
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.instructions && (
+          <SectionCard
+            title="实验指导语"
+            subtitle="请按照以下说明完成正式任务。"
+            right={<SecondaryButton onClick={returnToLanding}>退出实验</SecondaryButton>}
+          >
+            <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+              <div className="space-y-4 text-sm md:text-base text-slate-700 leading-7">
+                <div className="rounded-2xl border bg-slate-50 p-4">
+                  <p className="font-medium text-slate-900 mb-2">你将完成的任务</p>
+                  <ol className="list-decimal pl-5 space-y-1">
+                    <li>阅读一个文本化互动情境。</li>
+                    <li>从四种回应路径中选择你此刻最想使用的一种。</li>
+                    <li>按照系统给定的准备条件完成回应。</li>
+                    <li>若该路径允许修改，可在正式发送前进行一次预览与修改。</li>
+                  </ol>
+                </div>
+
+                <div className="rounded-2xl border bg-white p-4">
+                  <p className="font-medium text-slate-900 mb-2">作答原则</p>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li>请尽量按照你在真实情境中的自然反应作答。</li>
+                    <li>没有标准答案，也不需要追求“最正确”的回应。</li>
+                    <li>请不要离开页面或请他人代答。</li>
+                    <li>请完整完成所有情境后再退出。</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {PATHWAYS.map((path) => (
+                    <div key={path.id} className="rounded-2xl border p-4 bg-slate-50">
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="font-semibold text-slate-900">{path.label}</h3>
+                        <Badge>{path.shortName}</Badge>
+                      </div>
+                      <p className="mt-3 text-sm text-slate-700 leading-6">{path.description}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-5 rounded-2xl border bg-white p-4 text-sm text-slate-600 leading-7">
+                  提示：本实验不会告诉你哪种路径“更好”。研究者关注的是，在不同互动情境下，你会更倾向于选择哪种回应方式，以及你在该路径中如何完成回应。
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <SecondaryButton onClick={() => setPhase(PHASES.consent)}>返回知情同意</SecondaryButton>
+              <PrimaryButton onClick={startTrials}>开始正式任务</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.scenario && currentScenario && (
+          <SectionCard
+            title={`情境 ${trialIndex + 1}：${currentScenario.title}`}
+            subtitle="请先阅读下面的互动情境，再进入回应路径选择。"
+            right={<Badge>{currentScenario.type}</Badge>}
+          >
+            <div className="rounded-2xl border bg-slate-50 p-5">
+              <p className="leading-8 text-slate-800 whitespace-pre-wrap">{currentScenario.text}</p>
+            </div>
+            <div className="mt-6 flex gap-3">
+              <PrimaryButton onClick={continueToChoice}>进入路径选择</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.choose && currentScenario && (
+          <SectionCard title="请选择你的回应路径" subtitle="请根据你在此情境中的直觉，选择你最想采用的一种回应方式。">
+            <div className="rounded-2xl border bg-slate-50 p-4 mb-5 text-sm leading-7 text-slate-700">
+              <span className="font-medium text-slate-900">当前情境：</span>
+              {currentScenario.text}
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {PATHWAYS.map((path) => {
+                const active = selectedPathwayId === path.id;
+                return (
+                  <button
+                    key={path.id}
+                    onClick={() => {
+                      setSelectedPathwayId(path.id);
+                      setChoiceError("");
+                    }}
+                    className={`text-left rounded-3xl border p-5 transition shadow-sm ${
+                      active ? "border-slate-900 bg-slate-900 text-white" : "bg-white hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-lg font-semibold">{path.label}</h3>
+                      <span className={`text-xs rounded-full px-3 py-1 border ${active ? "border-white/30 text-white" : "text-slate-600"}`}>
+                        {path.shortName}
+                      </span>
+                    </div>
+                    <p className={`mt-3 text-sm leading-6 ${active ? "text-white/90" : "text-slate-700"}`}>{path.description}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {choiceError ? <p className="mt-4 text-sm text-red-600">{choiceError}</p> : null}
+
+            <div className="mt-6 flex gap-3">
+              <SecondaryButton onClick={() => setPhase(PHASES.scenario)}>返回情境</SecondaryButton>
+              <PrimaryButton onClick={confirmPathway}>确认并开始</PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.planning && selectedPathway && (
+          <SectionCard title="准备阶段" subtitle={`你选择的是：${selectedPathway.shortName}`}>
+            <div className="rounded-3xl border bg-slate-50 p-8 text-center">
+              <p className="text-sm text-slate-600">请在心中组织你的回应。倒计时结束后，你将进入作答页面。</p>
+              <div className="mt-6 text-6xl font-semibold tracking-tight text-slate-900">{countdown}</div>
+              <p className="mt-4 text-slate-700 leading-7 max-w-2xl mx-auto">此阶段只允许思考，不需要输入。该倒计时用于操纵准备时间长短。</p>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.draft && selectedPathway && currentScenario && (
+          <SectionCard title="撰写回应" subtitle={`当前路径：${selectedPathway.shortName}`}>
+            <div className="rounded-2xl border bg-slate-50 p-4 mb-5 text-sm leading-7 text-slate-700">
+              <span className="font-medium text-slate-900">当前情境：</span>
+              {currentScenario.text}
+            </div>
+
+            <label className="block text-sm font-medium text-slate-800 mb-2">请写下你此时想发送的回应</label>
+            <textarea
+              value={draftText}
+              onChange={(e) => setDraftText(e.target.value)}
+              placeholder="请在这里输入你的回应……"
+              className="min-h-[220px] w-full rounded-3xl border px-4 py-4 outline-none focus:ring-2 focus:ring-slate-300 leading-7"
+            />
+
+            <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+              <span>当前字数：{draftText.length}</span>
+              <span>{selectedPathway.revisionAllowed ? "提交初稿后可进入预览与修改" : "提交后将立即发送"}</span>
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <PrimaryButton onClick={submitInitialDraft} disabled={!draftText.trim()}>
+                {selectedPathway.revisionAllowed ? "提交初稿并进入预览" : "提交并发送"}
+              </PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.preview && selectedPathway && (
+          <SectionCard title="发送前预览" subtitle="该路径允许你在正式发送前再修改一次。">
+            <div className="grid gap-5 lg:grid-cols-2">
+              <div className="rounded-2xl border bg-slate-50 p-4">
+                <p className="text-sm font-medium text-slate-900 mb-2">初稿预览</p>
+                <p className="text-sm text-slate-700 whitespace-pre-wrap leading-7">{draftText}</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-800 mb-2">修改后准备发送的版本</label>
+                <textarea
+                  value={finalText}
+                  onChange={(e) => setFinalText(e.target.value)}
+                  className="min-h-[220px] w-full rounded-3xl border px-4 py-4 outline-none focus:ring-2 focus:ring-slate-300 leading-7"
+                />
+                <div className="mt-3 text-xs text-slate-500">当前字数：{finalText.length}</div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <SecondaryButton onClick={() => setFinalText(draftText)}>恢复初稿</SecondaryButton>
+              <PrimaryButton onClick={() => finalizeSend(finalText, finalText.trim() !== draftText.trim())} disabled={!finalText.trim()}>
+                最终发送
+              </PrimaryButton>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.sent && <SentScreen />}
+
+        {phase === PHASES.end && (
+          <SectionCard title="实验完成" subtitle="感谢你的参与。你已经完成全部情境任务。" right={<SecondaryButton onClick={returnToLanding}>返回首页</SecondaryButton>}>
+            <div className="grid gap-6 md:grid-cols-[1fr_0.95fr]">
+              <div className="space-y-4 text-sm md:text-base text-slate-700 leading-7">
+                <p>
+                  你的作答已经记录完成。本实验共保存了 <span className="font-medium text-slate-900">{results.length}</span> 条 trial 数据，包含路径选择、准备时间、初稿文本与最终发送文本。
+                </p>
+                <div className="rounded-2xl border bg-slate-50 p-4">
+                  <p className="font-medium text-slate-900 mb-2">实验端导出说明</p>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li>JSON：推荐用于上传到评分端继续处理。</li>
+                    <li>CSV：便于直接进入表格软件进行整理。</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="rounded-3xl border bg-white p-5">
+                <div className="space-y-3 text-sm text-slate-600 mb-5">
+                  <div className="flex items-center justify-between"><span>被试编号</span><span className="font-medium text-slate-900">{participantId || "未填写"}</span></div>
+                  <div className="flex items-center justify-between"><span>电子签名姓名</span><span className="font-medium text-slate-900">{participantName || "未填写"}</span></div>
+                  <div className="flex items-center justify-between"><span>完成 trial 数</span><span className="font-medium text-slate-900">{results.length}</span></div>
+                </div>
+                <div className="flex flex-col gap-3">
+                  <PrimaryButton onClick={exportParticipantJson}>导出参与者 JSON</PrimaryButton>
+                  <SecondaryButton onClick={exportParticipantCsv}>导出参与者 CSV</SecondaryButton>
+                </div>
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.raterLoad && (
+          <SectionCard title="评分端" subtitle="请先填写评分者信息，并上传实验端导出的 JSON 结果文件。" right={<SecondaryButton onClick={returnToLanding}>返回首页</SecondaryButton>}>
+            <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+              <div className="space-y-4">
+                <LabeledInput label="评分者姓名" value={raterName} onChange={(e) => setRaterName(e.target.value)} placeholder="请输入评分者姓名" />
+                <div>
+                  <label className="block text-sm font-medium text-slate-800 mb-2">上传实验端 JSON 文件</label>
+                  <input type="file" accept="application/json,.json" onChange={handleRaterFile} className="block w-full rounded-2xl border px-4 py-3 bg-white" />
+                </div>
+                {raterError ? <p className="text-sm text-red-600">{raterError}</p> : null}
+              </div>
+
+              <div className="rounded-3xl border bg-slate-50 p-5 text-sm text-slate-700 leading-7">
+                <p className="font-medium text-slate-900 mb-2">评分说明</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>默认建议采用盲评，只看情境与最终发送内容，不先看被试选择了哪条路径。</li>
+                  <li>你将对 interaction maintained、信息充分性、pragmatic workability、overall adequacy 等维度进行评分。</li>
+                  <li>完成全部 trial 后，可导出评分 JSON / CSV。</li>
+                </ul>
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.raterScore && currentLoadedTrial && (
+          <SectionCard
+            title={`评分：Trial ${raterIndex + 1} / ${loadedTrials.length}`}
+            subtitle="请根据情境与最终发送内容进行评分。"
+            right={
+              <label className="flex items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" checked={showPathwayInfoToRater} onChange={(e) => setShowPathwayInfoToRater(e.target.checked)} />
+                显示路径信息
+              </label>
+            }
+          >
+            <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+              <div className="space-y-4">
+                <div className="rounded-2xl border bg-slate-50 p-4">
+                  <p className="text-sm font-medium text-slate-900 mb-2">情境信息</p>
+                  <div className="flex gap-2 flex-wrap mb-2">
+                    <Badge>{currentLoadedTrial.scenario_type}</Badge>
+                    <Badge>{currentLoadedTrial.scenario_title}</Badge>
+                  </div>
+                  <p className="text-sm text-slate-700 leading-7 whitespace-pre-wrap">{currentLoadedTrial.scenario_text || "未提供场景文本"}</p>
+                </div>
+
+                <div className="rounded-2xl border bg-white p-4">
+                  <p className="text-sm font-medium text-slate-900 mb-2">最终发送内容</p>
+                  <p className="text-sm text-slate-700 leading-7 whitespace-pre-wrap">{currentLoadedTrial.final_text}</p>
+                </div>
+
+                {showPathwayInfoToRater ? (
+                  <div className="rounded-2xl border bg-slate-50 p-4 text-sm text-slate-700 leading-7">
+                    <p className="font-medium text-slate-900 mb-2">路径与过程信息（非盲评可见）</p>
+                    <p>路径：{currentLoadedTrial.pathway_name}</p>
+                    <p>分配准备时间：{currentLoadedTrial.planning_seconds_assigned} 秒</p>
+                    <p>是否允许修改：{Number(currentLoadedTrial.revision_allowed) === 1 ? "是" : "否"}</p>
+                    <p>是否实际使用修改：{Number(currentLoadedTrial.used_revision) === 1 ? "是" : "否"}</p>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="space-y-4 rounded-3xl border bg-white p-5">
+                <ScoreSelect label="1. 该回应是否有助于维持互动继续进行（interaction maintained）" value={currentRating.interaction_maintained} onChange={(value) => setCurrentRating((prev) => ({ ...prev, interaction_maintained: value }))} />
+                <ScoreSelect label="2. 该回应是否传达了足够信息（sufficient information）" value={currentRating.sufficient_information} onChange={(value) => setCurrentRating((prev) => ({ ...prev, sufficient_information: value }))} />
+                <ScoreSelect label="3. 该回应在语用上是否可行（pragmatic workability）" value={currentRating.pragmatic_workability} onChange={(value) => setCurrentRating((prev) => ({ ...prev, pragmatic_workability: value }))} />
+                <ScoreSelect label="4. 整体而言，这条回应的 adequacy 如何" value={currentRating.overall_adequacy} onChange={(value) => setCurrentRating((prev) => ({ ...prev, overall_adequacy: value }))} />
+                <ScoreSelect label="5. 该回应引发进一步误解的风险有多高（分数越高表示风险越高）" value={currentRating.misunderstanding_risk} onChange={(value) => setCurrentRating((prev) => ({ ...prev, misunderstanding_risk: value }))} />
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-800 mb-2">评分备注</label>
+                  <textarea
+                    value={raterNotes}
+                    onChange={(e) => setRaterNotes(e.target.value)}
+                    placeholder="可记录评分依据、疑问点或特殊观察。"
+                    className="min-h-[120px] w-full rounded-3xl border px-4 py-4 outline-none focus:ring-2 focus:ring-slate-300 leading-7"
+                  />
+                </div>
+
+                <PrimaryButton onClick={saveCurrentRating} className="w-full">
+                  {raterIndex + 1 >= loadedTrials.length ? "保存并完成评分" : "保存并进入下一条"}
+                </PrimaryButton>
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {phase === PHASES.raterEnd && (
+          <SectionCard title="评分完成" subtitle="全部 trial 已评分完成，你现在可以导出评分结果。" right={<SecondaryButton onClick={returnToLanding}>返回首页</SecondaryButton>}>
+            <div className="grid gap-6 md:grid-cols-[1fr_0.9fr]">
+              <div className="space-y-4 text-sm md:text-base text-slate-700 leading-7">
+                <p>
+                  当前共完成 <span className="font-medium text-slate-900">{ratings.length}</span> 条评分记录。建议保存 JSON 作为原始评分文件，同时保存 CSV 便于后续统计整理。
+                </p>
+                <div className="rounded-2xl border bg-slate-50 p-4">
+                  <p className="font-medium text-slate-900 mb-2">推荐后续处理</p>
+                  <ul className="list-disc pl-5 space-y-1">
+                    <li>若有多位评分者，可分别导出后再计算评分者一致性。</li>
+                    <li>可根据 overall adequacy 或三个核心维度构建综合指标。</li>
+                    <li>若需严格盲评，建议评分前默认关闭路径信息显示。</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="rounded-3xl border bg-white p-5">
+                <div className="space-y-3 text-sm text-slate-600 mb-5">
+                  <div className="flex items-center justify-between"><span>评分者</span><span className="font-medium text-slate-900">{raterName || "未填写"}</span></div>
+                  <div className="flex items-center justify-between"><span>评分记录数</span><span className="font-medium text-slate-900">{ratings.length}</span></div>
+                </div>
+                <div className="flex flex-col gap-3">
+                  <PrimaryButton onClick={exportRatingsJson}>导出评分 JSON</PrimaryButton>
+                  <SecondaryButton onClick={exportRatingsCsv}>导出评分 CSV</SecondaryButton>
+                </div>
+              </div>
+            </div>
+          </SectionCard>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<Study2WebExperimentPrototype />);
+  </script>
+</body>
+</html>

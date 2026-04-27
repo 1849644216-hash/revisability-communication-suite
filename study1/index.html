@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study 1：回应路径偏好研究</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #0f172a;
+      --accent2: #334155;
+      --accent3: #64748b;
+      --accent4: #94a3b8;
+      --danger: #dc2626;
+      --soft: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .title {
+      font-size: 36px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255,255,255,.85);
+      color: var(--accent2);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 8px 28px rgba(15,23,42,.05);
+      margin-bottom: 20px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .section-subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .col {
+      flex: 1 1 0;
+      min-width: 280px;
+    }
+    .soft {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .field { margin-bottom: 14px; }
+    label.block {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    input[type="text"], input[type="number"], select, textarea, input[type="file"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.7;
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+    button {
+      border-radius: 16px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1e293b; }
+    .btn-secondary:hover { background: #f8fafc; }
+    .checkbox-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--soft);
+      margin-bottom: 10px;
+    }
+    .checkbox-row input { margin-top: 4px; }
+    .mode-card, .path-card {
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      background: #fff;
+      text-align: left;
+      width: 100%;
+    }
+    .mode-card:hover, .path-card:hover { background: #f8fafc; }
+    .path-card.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .progress-wrap {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+    .progress-bar {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+    }
+    .scale-box {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .scale-buttons {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .scale-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .anchors {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .hidden { display: none !important; }
+    .error {
+      color: var(--danger);
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .metric {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+    }
+    .metric-label { font-size: 13px; color: var(--muted); }
+    .metric-value { font-size: 30px; font-weight: 700; margin-top: 8px; }
+    .chart-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+    }
+    .chart-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .chart-subtitle {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .bar-list { margin-top: 16px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 140px 1fr 52px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .bar-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      width: 0%;
+    }
+    .bar-label, .bar-value { font-size: 13px; }
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .pie {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      margin: 16px auto;
+      border: 1px solid var(--border);
+      background: #e2e8f0;
+    }
+    .linechart {
+      width: 100%;
+      height: 260px;
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: linear-gradient(to bottom, rgba(148,163,184,.08), rgba(148,163,184,0));
+      padding: 10px;
+    }
+    .line-labels {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0,1fr));
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    @media (max-width: 900px) {
+      .grid2, .grid4 { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 1fr; }
+      .line-labels { grid-template-columns: repeat(4, minmax(0,1fr)); }
+      .title { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div>
+        <h1 class="title">回应路径偏好研究</h1>
+        <div class="subtitle">场景化偏好测量｜Study 1 HTML 单文件版本</div>
+      </div>
+      <div class="badge-row">
+        <span class="badge">被试端</span>
+        <span class="badge">主试统计端</span>
+        <span class="badge">8 个情境</span>
+      </div>
+    </div>
+
+    <div id="progressPanel" class="progress-wrap hidden">
+      <div style="display:flex;justify-content:space-between;gap:12px;">
+        <div class="small muted">实验进度</div>
+        <div id="progressText" class="small" style="font-weight:700;">1 / 8</div>
+      </div>
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+
+    <div id="landingPage" class="card">
+      <h2 class="section-title">请选择使用模式</h2>
+      <div class="section-subtitle">当前版本同时包含被试实验端与主试统计端。</div>
+      <div class="grid2" style="margin-top:20px;">
+        <button id="enterParticipantBtn" class="mode-card">
+          <div style="font-size:22px;font-weight:700;">被试实验端</div>
+          <div class="muted" style="margin-top:12px;line-height:1.8;">用于正式作答：知情同意、情境评分、回应路径选择与结果导出。</div>
+        </button>
+        <button id="enterAdminBtn" class="mode-card">
+          <div style="font-size:22px;font-weight:700;">主试统计端</div>
+          <div class="muted" style="margin-top:12px;line-height:1.8;">上传参与者 JSON 文件，自动汇总并生成统计图表。</div>
+        </button>
+      </div>
+    </div>
+
+    <div id="consentPage" class="card hidden">
+      <h2 class="section-title">知情同意书</h2>
+      <div class="section-subtitle">请在仔细阅读下列内容后，确认是否愿意自愿参加本研究。</div>
+      <div class="row" style="margin-top:20px;">
+        <div class="col">
+          <div class="soft">
+            <div style="font-weight:700;">研究说明</div>
+            <div class="muted" style="margin-top:12px;line-height:1.8;">
+              本研究旨在了解参与者在不同社交困难情境中，更偏好采用什么样的回应路径。你将阅读若干文本化互动情境，并对情境体验进行评分，随后选择你最想采用的回应方式。
+            </div>
+            <div class="muted" style="margin-top:12px;line-height:1.8;">
+              预计耗时约 12 分钟。任务过程中可能出现轻微紧张或犹豫。如果你在任何时候感到不适，可以随时退出，而不会受到任何惩罚或不利影响。
+            </div>
+            <div class="muted" style="margin-top:12px;line-height:1.8;">
+              你的作答将仅用于学术研究分析，研究报告中不会公开任何可识别个人身份的信息。
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="grid2">
+            <div class="field"><label class="block">被试编号</label><input id="participantId" type="text" placeholder="例如：S1_001" /></div>
+            <div class="field"><label class="block">电子签名姓名</label><input id="participantName" type="text" placeholder="请输入姓名" /></div>
+            <div class="field">
+              <label class="block">性别</label>
+              <select id="participantGender">
+                <option value="">请选择</option>
+                <option value="female">女</option>
+                <option value="male">男</option>
+                <option value="nonbinary">非二元/其他</option>
+                <option value="prefer_not_to_say">不愿透露</option>
+              </select>
+            </div>
+            <div class="field"><label class="block">年龄</label><input id="participantAge" type="number" placeholder="请输入年龄" /></div>
+          </div>
+          <label class="checkbox-row"><input id="c1" type="checkbox" /><span class="small">我已阅读并理解本研究的目的、任务内容和大致时长。</span></label>
+          <label class="checkbox-row"><input id="c2" type="checkbox" /><span class="small">我理解参加本研究完全出于自愿，并且可以在任何时候退出。</span></label>
+          <label class="checkbox-row"><input id="c3" type="checkbox" /><span class="small">我理解我的数据将用于学术研究，并将以去标识化或匿名化方式保存与分析。</span></label>
+          <label class="checkbox-row"><input id="c4" type="checkbox" /><span class="small">我确认自己已达到参加本研究所要求的年龄条件，并同意参加本研究。</span></label>
+          <div id="consentError" class="error hidden"></div>
+          <div class="btn-row">
+            <button id="backFromConsentBtn" class="btn-secondary">返回首页</button>
+            <button id="consentNextBtn" class="btn-primary">我已阅读并同意，进入实验指导语</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="instructionPage" class="card hidden">
+      <h2 class="section-title">实验指导语</h2>
+      <div class="section-subtitle">请按照以下说明完成正式任务。</div>
+      <div class="row" style="margin-top:20px;">
+        <div class="col">
+          <div class="soft">
+            <div style="font-weight:700;">你将完成的任务</div>
+            <ol class="small" style="line-height:1.9;margin-top:10px;">
+              <li>阅读一个文本化互动情境。</li>
+              <li>对情境的难度、模糊性、误解风险等维度进行评分。</li>
+              <li>在 4 种回应路径中选择你最想采用的一种。</li>
+              <li>可选地写一句理由。</li>
+            </ol>
+          </div>
+          <div class="soft" style="margin-top:16px;">
+            <div style="font-weight:700;">作答原则</div>
+            <ul class="small" style="line-height:1.9;margin-top:10px;">
+              <li>请尽量按照你在真实情境中的自然反应作答。</li>
+              <li>没有标准答案。</li>
+              <li>本研究关注的是路径偏好，而不是回复内容本身。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="col">
+          <div class="grid2" id="pathwayPreview"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="backToConsentBtn" class="btn-secondary">返回知情同意</button>
+        <button id="startStudyBtn" class="btn-primary">开始正式任务</button>
+      </div>
+    </div>
+
+    <div id="scenarioPage" class="card hidden">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;">
+        <div>
+          <h2 id="scenarioTitle" class="section-title">情境 1</h2>
+          <div class="section-subtitle">请先阅读下面的互动情境，再进入情境评分。</div>
+        </div>
+        <span id="scenarioTypeBadge" class="badge"></span>
+      </div>
+      <div id="scenarioTextBox" class="soft" style="margin-top:20px;line-height:1.9;"></div>
+      <div class="btn-row">
+        <button id="toRatingBtn" class="btn-primary">进入情境评分</button>
+      </div>
+    </div>
+
+    <div id="ratingPage" class="card hidden">
+      <h2 class="section-title">情境评分</h2>
+      <div class="section-subtitle">请根据你刚刚读到的情境，完成以下评分。</div>
+      <div id="ratingScenarioText" class="soft" style="margin-top:18px;line-height:1.9;"></div>
+      <div id="ratingList" style="margin-top:18px;"></div>
+      <div id="ratingError" class="error hidden"></div>
+      <div class="btn-row">
+        <button id="backToScenarioBtn" class="btn-secondary">返回情境</button>
+        <button id="toChoiceBtn" class="btn-primary">继续选择回应路径</button>
+      </div>
+    </div>
+
+    <div id="choicePage" class="card hidden">
+      <h2 class="section-title">请选择你最偏好的回应路径</h2>
+      <div class="section-subtitle">请根据刚刚那个情境，选择你此时最想采用的一种回应方式。</div>
+      <div id="choiceScenarioText" class="soft" style="margin-top:18px;line-height:1.9;"></div>
+      <div id="choicePathways" class="grid2" style="margin-top:18px;"></div>
+      <div class="field" style="margin-top:18px;">
+        <label class="block">可选：你为什么更倾向于这样选？</label>
+        <textarea id="reasonText"></textarea>
+      </div>
+      <div id="choiceError" class="error hidden"></div>
+      <div class="btn-row">
+        <button id="backToRatingBtn" class="btn-secondary">返回情境评分</button>
+        <button id="saveTrialBtn" class="btn-primary">保存并进入下一情境</button>
+      </div>
+    </div>
+
+    <div id="endPage" class="card hidden">
+      <h2 class="section-title">实验完成</h2>
+      <div class="section-subtitle">感谢你的参与。你已经完成全部情境任务。</div>
+      <div class="row" style="margin-top:20px;">
+        <div class="col">
+          <div class="soft">
+            <div style="font-weight:700;">路径选择概览</div>
+            <div id="pathwaySummary" style="margin-top:14px;"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="soft">
+            <div id="participantSummary" class="small" style="line-height:1.9;"></div>
+            <div class="btn-row">
+              <button id="exportJsonBtn" class="btn-primary">导出参与者 JSON</button>
+              <button id="exportCsvBtn" class="btn-secondary">导出参与者 CSV</button>
+              <button id="backHomeFromEndBtn" class="btn-secondary">返回首页</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminPage" class="hidden">
+      <div class="card">
+        <h2 class="section-title">主试统计端</h2>
+        <div class="section-subtitle">上传一个或多个参与者 JSON 文件，系统会自动汇总并生成统计图表。</div>
+        <div class="row" style="margin-top:20px;">
+          <div class="col">
+            <div class="soft">
+              <label class="block">上传参与者 JSON 文件</label>
+              <input id="adminFilesInput" type="file" accept="application/json,.json" multiple />
+              <div class="small muted" style="margin-top:10px;line-height:1.8;">支持一次性上传多个参与者文件。系统会自动提取 trials 并进入主试统计面板。</div>
+              <div id="adminError" class="error hidden"></div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="soft small" style="line-height:1.9;">
+              <div style="font-weight:700;">主试端可自动生成</div>
+              <ul>
+                <li>被试人数与总 trial 数</li>
+                <li>总体路径分布</li>
+                <li>高困难 / 低困难情境下的路径分布对比</li>
+                <li>各评分维度平均值</li>
+                <li>不同情境的平均难度与 revision desire 线图</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="backFromAdminBtn" class="btn-secondary">返回首页</button>
+        </div>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <div class="grid4">
+          <div class="metric"><div class="metric-label">上传文件数</div><div id="mFiles" class="metric-value">0</div></div>
+          <div class="metric"><div class="metric-label">被试人数</div><div id="mParticipants" class="metric-value">0</div></div>
+          <div class="metric"><div class="metric-label">总 trial 数</div><div id="mTrials" class="metric-value">0</div></div>
+          <div class="metric"><div class="metric-label">最近载入时间</div><div id="mLoaded" class="metric-value" style="font-size:22px;">-</div></div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <div class="btn-row" style="margin-top:0;">
+            <button id="exportAdminCsvBtn" class="btn-primary">导出合并 trial CSV</button>
+            <button id="exportAdminJsonBtn" class="btn-secondary">导出统计摘要 JSON</button>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="chart-card">
+            <h3 class="chart-title">总体路径分布</h3>
+            <div class="chart-subtitle">四种回应路径在所有 trial 中的总频次</div>
+            <div id="overallBars" class="bar-list"></div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">总体路径比例</h3>
+            <div class="chart-subtitle">不同回应路径占全部 trial 的比例</div>
+            <div id="pieChart" class="pie"></div>
+            <div id="pieLegend" class="legend"></div>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-top:20px;">
+          <div class="chart-card">
+            <h3 class="chart-title">高困难 / 低困难下的路径分布</h3>
+            <div class="chart-subtitle">查看情境困难程度与路径偏好的对应关系</div>
+            <div id="difficultyBars"></div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">各评分维度平均值</h3>
+            <div class="chart-subtitle">所有 trial 的总体主观评分均值</div>
+            <div id="meanBars"></div>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-top:20px;">
+          <div class="chart-card">
+            <h3 class="chart-title">按困难程度比较各维度均值</h3>
+            <div class="chart-subtitle">高困难与低困难情境的主观评分差异</div>
+            <div id="meanByDifficulty"></div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">各情境的平均难度与 revision desire</h3>
+            <div class="chart-subtitle">查看不同具体情境的体验差异</div>
+            <div id="lineChartWrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var SCENARIOS = [
+      { id: 1, difficultyTag: "高困难", type: "公开评价压力", title: "群聊中的公开追问", text: "你在项目群里收到负责人发来的消息：‘这个部分你是不是还没有处理好？’消息后面没有进一步解释，群里其他成员都能看到，也暂时没有人帮你补充说明。此时你需要决定如何回应。" },
+      { id: 2, difficultyTag: "低困难", type: "明确协调", title: "明确的时间调整", text: "你和同学约了明天下午见面，对方发消息说：‘我明天下午三点有课，我们改成五点可以吗？’信息表达得很清楚，没有其他隐含意思。此时你需要决定如何回应。" },
+      { id: 3, difficultyTag: "高困难", type: "线索冲突", title: "共享文档被实时删改", text: "你在共享文档中写好的内容被合作者实时删改，对方只在旁边评论了一句：‘我先顺一下。’你能看到对方的光标和修改过程，但不确定这是普通编辑、对内容不满意，还是希望你暂时不要继续改。此时你需要回应。" },
+      { id: 4, difficultyTag: "低困难", type: "明确反馈", title: "具体的小修改建议", text: "同学看完你写的内容后发来消息：‘整体没问题，把第二段最后一句再具体一点就行。’对方说得比较明确，你知道需要改哪里。此时你需要回应。" },
+      { id: 5, difficultyTag: "高困难", type: "模糊邀请", title: "客气话与既往印象不一致", text: "朋友发消息说：‘你有空的话也可以来，完全没关系。’文字看起来很客气，但你想起上次见面时对方似乎比较冷淡，也没有主动继续话题。你不确定这次邀请到底是真心欢迎，还是只是礼貌表达。此时你需要回应。" },
+      { id: 6, difficultyTag: "低困难", type: "明确邀请", title: "邀请意图很清楚", text: "朋友发来消息：‘我们这周六下午两点一起去咖啡馆吧，我很想见你。你有空吗？’对方表达得很直接，也说明了具体时间和意图。此时你需要回应。" },
+      { id: 7, difficultyTag: "高困难", type: "私下同步风险", title: "会议后的模糊跟进", text: "你在会议里表达了一个观点后，同事在群里说：‘我们等下私下再同步一下。’对方没有指出问题所在，也没有说明这是为了进一步讨论、纠正你、还是单纯补充细节。你现在需要先在群里或私聊中做出回应。" },
+      { id: 8, difficultyTag: "低困难", type: "明确任务确认", title: "导师直接安排下一步", text: "导师发来消息：‘辛苦了，这版已经可以。你明天中午前把最终稿发我就行。’信息明确、任务边界清楚。此时你需要回应。" }
+    ];
+
+    var PATHWAYS = [
+      { id: "R1", label: "路径 1", shortName: "立即直接发送", description: "快速组织一个简短回应，尽快直接发送。" },
+      { id: "R2", label: "路径 2", shortName: "先想好，再一次发送", description: "先在心里组织好内容，再一次性发出，不额外写草稿。" },
+      { id: "R3", label: "路径 3", shortName: "先写草稿，再发送", description: "先在输入框中写一个版本，确认差不多后发送。" },
+      { id: "R4", label: "路径 4", shortName: "先写草稿，预览并修改后发送", description: "先形成一个初稿，再检查、修改后发送。" }
+    ];
+
+    var SCALE_ITEMS = [
+      { key: "perceived_difficulty", label: "这个情境对你来说有多难回应？", shortLabel: "回应难度", left: "非常容易", right: "非常困难" },
+      { key: "ambiguity", label: "你觉得对方的意图有多模糊？", shortLabel: "意图模糊性", left: "非常清楚", right: "非常模糊" },
+      { key: "evaluative_pressure", label: "你觉得自己有多担心被评价或被看低？", shortLabel: "评价压力", left: "完全不担心", right: "非常担心" },
+      { key: "anticipated_misunderstanding", label: "你觉得自己有多可能被误解？", shortLabel: "预期误解风险", left: "几乎不会", right: "非常可能" },
+      { key: "response_burden", label: "你觉得组织这条回应有多费力？", shortLabel: "回应负担", left: "完全不费力", right: "非常费力" },
+      { key: "desire_more_time", label: "此时你有多希望自己能多一点准备时间？", shortLabel: "想要更多准备时间", left: "完全不需要", right: "非常需要" },
+      { key: "desire_revision", label: "此时你有多希望自己在发送前能反复修改？", shortLabel: "想要发送前修改", left: "完全不需要", right: "非常需要" }
+    ];
+
+    var COLORS = ["#0f172a", "#334155", "#64748b", "#94a3b8"];
+
+    var state = {
+      mode: null,
+      participant: {
+        id: "",
+        name: "",
+        gender: "",
+        age: "",
+        consentAt: null,
+        scenarioOrder: SCENARIOS.slice(),
+        trialIndex: 0,
+        ratings: {},
+        selectedPathwayId: null,
+        reasonText: "",
+        results: [],
+        ratingStartedAt: null,
+        ratingCompletedAt: null
+      },
+      admin: {
+        files: [],
+        trials: [],
+        loadedAt: null
+      }
+    };
+
+    function $(id) { return document.getElementById(id); }
+    function show(id) { $(id).classList.remove("hidden"); }
+    function hide(id) { $(id).classList.add("hidden"); }
+    function hideAllPages() {
+      ["landingPage","consentPage","instructionPage","scenarioPage","ratingPage","choicePage","endPage","adminPage"].forEach(hide);
+    }
+    function escapeHtml(text) {
+      return String(text == null ? "" : text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+    function shuffle(arr) {
+      var copy = arr.slice();
+      for (var i = copy.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = temp;
+      }
+      return copy;
+    }
+    function average(values) {
+      var valid = values.map(Number).filter(function (v) { return isFinite(v); });
+      if (!valid.length) return 0;
+      var sum = valid.reduce(function (a, b) { return a + b; }, 0);
+      return Number((sum / valid.length).toFixed(2));
+    }
+    function currentScenario() { return state.participant.scenarioOrder[state.participant.trialIndex]; }
+    function resetRatings() {
+      state.participant.ratings = {};
+      SCALE_ITEMS.forEach(function (item) { state.participant.ratings[item.key] = null; });
+      state.participant.selectedPathwayId = null;
+      state.participant.reasonText = "";
+    }
+    function updateProgress() {
+      if (state.mode === "participant" && ["scenarioPage","ratingPage","choicePage"].indexOf(currentPage()) !== -1) {
+        show("progressPanel");
+        var index = state.participant.trialIndex + 1;
+        var max = state.participant.scenarioOrder.length;
+        $("progressText").textContent = index + " / " + max;
+        $("progressFill").style.width = (index / max * 100) + "%";
+      } else {
+        hide("progressPanel");
+      }
+    }
+    function currentPage() {
+      var ids = ["landingPage","consentPage","instructionPage","scenarioPage","ratingPage","choicePage","endPage","adminPage"];
+      for (var i = 0; i < ids.length; i++) {
+        if (!$(ids[i]).classList.contains("hidden")) return ids[i];
+      }
+      return "landingPage";
+    }
+    function go(pageId) {
+      hideAllPages();
+      show(pageId);
+      updateProgress();
+    }
+    function showError(id, msg) {
+      $(id).textContent = msg;
+      $(id).classList.remove("hidden");
+    }
+    function clearError(id) {
+      $(id).textContent = "";
+      $(id).classList.add("hidden");
+    }
+    function renderPathwayPreview() {
+      $("pathwayPreview").innerHTML = PATHWAYS.map(function (path) {
+        return '<div class="soft"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><div style="font-weight:700;">' + escapeHtml(path.label) + '</div><span class="badge">' + escapeHtml(path.shortName) + '</span></div><div class="small muted" style="margin-top:10px;line-height:1.8;">' + escapeHtml(path.description) + '</div></div>';
+      }).join("");
+    }
+    function renderScenarioPage() {
+      var s = currentScenario();
+      $("scenarioTitle").textContent = "情境 " + (state.participant.trialIndex + 1) + "：" + s.title;
+      $("scenarioTypeBadge").textContent = s.type;
+      $("scenarioTextBox").textContent = s.text;
+    }
+    function renderRatingPage() {
+      var s = currentScenario();
+      $("ratingScenarioText").textContent = s.text;
+      var html = "";
+      SCALE_ITEMS.forEach(function (item) {
+        html += '<div class="scale-box">';
+        html += '<div class="small" style="font-weight:700;line-height:1.8;">' + escapeHtml(item.label) + '</div>';
+        html += '<div class="scale-buttons">';
+        for (var n = 1; n <= 7; n++) {
+          var active = state.participant.ratings[item.key] === n ? ' active' : '';
+          html += '<button class="scale-btn btn-secondary' + active + '" data-scale="' + item.key + '" data-value="' + n + '">' + n + '</button>';
+        }
+        html += '</div>';
+        html += '<div class="anchors"><span>' + escapeHtml(item.left) + '</span><span>' + escapeHtml(item.right) + '</span></div>';
+        html += '</div>';
+      });
+      $("ratingList").innerHTML = html;
+      Array.prototype.slice.call(document.querySelectorAll(".scale-btn")).forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.participant.ratings[btn.getAttribute("data-scale")] = Number(btn.getAttribute("data-value"));
+          renderRatingPage();
+          clearError("ratingError");
+        });
+      });
+    }
+    function renderChoicePage() {
+      var s = currentScenario();
+      $("choiceScenarioText").textContent = s.text;
+      $("saveTrialBtn").textContent = state.participant.trialIndex + 1 >= state.participant.scenarioOrder.length ? "保存并完成" : "保存并进入下一情境";
+      $("reasonText").value = state.participant.reasonText;
+      $("choicePathways").innerHTML = PATHWAYS.map(function (path) {
+        var active = state.participant.selectedPathwayId === path.id ? " active" : "";
+        return '<button class="path-card' + active + '" data-path="' + path.id + '"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;"><div style="font-size:18px;font-weight:700;">' + escapeHtml(path.label) + '</div><span class="badge">' + escapeHtml(path.shortName) + '</span></div><div style="margin-top:10px;line-height:1.8;" class="small">' + escapeHtml(path.description) + '</div></button>';
+      }).join("");
+      Array.prototype.slice.call(document.querySelectorAll("#choicePathways [data-path]")).forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.participant.selectedPathwayId = btn.getAttribute("data-path");
+          renderChoicePage();
+          clearError("choiceError");
+        });
+      });
+    }
+    function renderEndPage() {
+      var counts = PATHWAYS.map(function (path) {
+        return {
+          name: path.shortName,
+          count: state.participant.results.filter(function (row) { return row.pathway_id === path.id; }).length
+        };
+      });
+      $("pathwaySummary").innerHTML = counts.map(function (row) {
+        return '<div class="soft" style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;"><span class="small">' + escapeHtml(row.name) + '</span><strong>' + row.count + '</strong></div>';
+      }).join("");
+      $("participantSummary").innerHTML = [
+        '被试编号：' + escapeHtml(state.participant.id),
+        '电子签名姓名：' + escapeHtml(state.participant.name),
+        '性别：' + escapeHtml(state.participant.gender),
+        '年龄：' + escapeHtml(state.participant.age),
+        '完成情境数：' + state.participant.results.length
+      ].join('<br/>');
+    }
+    function downloadFile(filename, content, type) {
+      var blob = new Blob([content], { type: type });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+    function toCsv(rows) {
+      if (!rows.length) return "";
+      var keys = [];
+      var keyMap = {};
+      rows.forEach(function (row) {
+        Object.keys(row).forEach(function (k) {
+          if (!keyMap[k]) { keyMap[k] = true; keys.push(k); }
+        });
+      });
+      function esc(v) { return '"' + String(v == null ? '' : v).split('"').join('""') + '"'; }
+      var lines = [keys.join(",")];
+      rows.forEach(function (row) {
+        lines.push(keys.map(function (k) { return esc(row[k]); }).join(","));
+      });
+      return lines.join("\n");
+    }
+    function extractTrials(parsed) {
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.trials)) return parsed.trials;
+      return [];
+    }
+    function computeAdminStats() {
+      var trials = state.admin.trials;
+      var participantSet = {};
+      trials.forEach(function (row, idx) {
+        var pid = row.participant_id || row.participant_signature_name || ("P" + idx);
+        participantSet[pid] = true;
+      });
+      var participantCount = Object.keys(participantSet).length;
+      var pathwayDistribution = PATHWAYS.map(function (path) {
+        return { name: path.shortName, count: trials.filter(function (row) { return row.pathway_id === path.id; }).length };
+      });
+      var difficultyPathwayDistribution = ["高困难", "低困难"].map(function (difficulty) {
+        var subset = trials.filter(function (row) { return row.scenario_difficulty_tag === difficulty; });
+        return {
+          difficulty: difficulty,
+          data: PATHWAYS.map(function (path) {
+            return { name: path.shortName, count: subset.filter(function (row) { return row.pathway_id === path.id; }).length };
+          })
+        };
+      });
+      var meanScaleData = SCALE_ITEMS.map(function (item) {
+        return { name: item.shortLabel, mean: average(trials.map(function (row) { return row[item.key]; })) };
+      });
+      var meanScaleByDifficulty = SCALE_ITEMS.map(function (item) {
+        return {
+          name: item.shortLabel,
+          high: average(trials.filter(function (row) { return row.scenario_difficulty_tag === "高困难"; }).map(function (row) { return row[item.key]; })),
+          low: average(trials.filter(function (row) { return row.scenario_difficulty_tag === "低困难"; }).map(function (row) { return row[item.key]; }))
+        };
+      });
+      var scenarioDifficultyLine = SCENARIOS.map(function (s) {
+        var subset = trials.filter(function (row) { return Number(row.scenario_id) === s.id; });
+        return {
+          label: "情境 " + s.id,
+          title: s.title,
+          diff: average(subset.map(function (row) { return row.perceived_difficulty; })),
+          rev: average(subset.map(function (row) { return row.desire_revision; }))
+        };
+      });
+      return {
+        participantCount: participantCount,
+        trialCount: trials.length,
+        pathwayDistribution: pathwayDistribution,
+        difficultyPathwayDistribution: difficultyPathwayDistribution,
+        meanScaleData: meanScaleData,
+        meanScaleByDifficulty: meanScaleByDifficulty,
+        scenarioDifficultyLine: scenarioDifficultyLine
+      };
+    }
+    function renderBarList(targetId, data, color, maxValue) {
+      var max = maxValue || Math.max.apply(null, data.map(function (d) { return d.count || d.mean || 0; }).concat([1]));
+      $(targetId).innerHTML = data.map(function (row) {
+        var value = row.count != null ? row.count : row.mean;
+        var width = value / max * 100;
+        return '<div class="bar-row"><div class="bar-label">' + escapeHtml(row.name) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + width + '%;background:' + color + ';"></div></div><div class="bar-value">' + (typeof value === 'number' ? value.toFixed ? value.toFixed(value % 1 === 0 ? 0 : 2) : value : value) + '</div></div>';
+      }).join("");
+    }
+    function renderAdminDashboard() {
+      var stats = computeAdminStats();
+      show("adminDashboard");
+      $("mFiles").textContent = state.admin.files.length;
+      $("mParticipants").textContent = stats.participantCount;
+      $("mTrials").textContent = stats.trialCount;
+      $("mLoaded").textContent = state.admin.loadedAt ? new Date(state.admin.loadedAt).toLocaleTimeString() : "-";
+      renderBarList("overallBars", stats.pathwayDistribution, COLORS[0]);
+      var total = stats.pathwayDistribution.reduce(function (sum, row) { return sum + row.count; }, 0) || 1;
+      var start = 0;
+      var segments = stats.pathwayDistribution.map(function (row, index) {
+        var size = row.count / total * 100;
+        var end = start + size;
+        var seg = COLORS[index] + ' ' + start + '% ' + end + '%';
+        start = end;
+        return seg;
+      }).join(', ');
+      $("pieChart").style.background = 'conic-gradient(' + segments + ')';
+      $("pieLegend").innerHTML = stats.pathwayDistribution.map(function (row, idx) {
+        return '<div class="legend-item"><span class="swatch" style="background:' + COLORS[idx] + ';"></span>' + escapeHtml(row.name) + '（' + row.count + '）</div>';
+      }).join("");
+      $("difficultyBars").innerHTML = stats.difficultyPathwayDistribution.map(function (group) {
+        return '<div class="soft" style="margin-top:12px;"><div style="font-weight:700;">' + group.difficulty + '</div><div class="bar-list">' + group.data.map(function (row, idx) {
+          var max = Math.max.apply(null, group.data.map(function (d) { return d.count; }).concat([1]));
+          return '<div class="bar-row"><div class="bar-label">' + escapeHtml(row.name) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + (row.count / max * 100) + '%;background:' + COLORS[idx] + ';"></div></div><div class="bar-value">' + row.count + '</div></div>';
+        }).join("") + '</div></div>';
+      }).join("");
+      renderBarList("meanBars", stats.meanScaleData.map(function (d) { return { name: d.name, mean: d.mean }; }), COLORS[1], 7);
+      $("meanByDifficulty").innerHTML = stats.meanScaleByDifficulty.map(function (row) {
+        return '<div class="soft" style="margin-top:12px;"><div style="font-weight:700;">' + escapeHtml(row.name) + '</div>' +
+          '<div class="bar-row" style="margin-top:12px;"><div class="bar-label">高困难</div><div class="bar-track"><div class="bar-fill" style="width:' + (row.high / 7 * 100) + '%;background:' + COLORS[0] + ';"></div></div><div class="bar-value">' + row.high.toFixed(2) + '</div></div>' +
+          '<div class="bar-row"><div class="bar-label">低困难</div><div class="bar-track"><div class="bar-fill" style="width:' + (row.low / 7 * 100) + '%;background:' + COLORS[3] + ';"></div></div><div class="bar-value">' + row.low.toFixed(2) + '</div></div>' +
+        '</div>';
+      }).join("");
+      renderLineChart(stats.scenarioDifficultyLine);
+    }
+    function renderLineChart(data) {
+      var width = 700;
+      var height = 220;
+      var pad = 24;
+      var step = (width - pad * 2) / Math.max(data.length - 1, 1);
+      function x(i) { return pad + i * step; }
+      function y(v) { return height - pad - (v / 7) * (height - pad * 2); }
+      function pathFor(key) {
+        return data.map(function (d, i) { return (i === 0 ? 'M' : 'L') + ' ' + x(i) + ' ' + y(d[key]); }).join(' ');
+      }
+      var grid = [0,1,2,3,4,5,6,7].map(function (v) {
+        var yy = y(v);
+        return '<g><line x1="' + pad + '" y1="' + yy + '" x2="' + (width - pad) + '" y2="' + yy + '" stroke="#e2e8f0" stroke-width="1" /><text x="4" y="' + (yy + 4) + '" font-size="11" fill="#64748b">' + v + '</text></g>';
+      }).join('');
+      var diffDots = data.map(function (d, i) { return '<circle cx="' + x(i) + '" cy="' + y(d.diff) + '" r="4" fill="' + COLORS[0] + '" />'; }).join('');
+      var revDots = data.map(function (d, i) { return '<circle cx="' + x(i) + '" cy="' + y(d.rev) + '" r="4" fill="' + COLORS[2] + '" />'; }).join('');
+      $("lineChartWrap").innerHTML = '<div class="legend"><div class="legend-item"><span class="swatch" style="background:' + COLORS[0] + ';"></span>平均回应难度</div><div class="legend-item"><span class="swatch" style="background:' + COLORS[2] + ';"></span>平均 revision desire</div></div>' +
+        '<div class="linechart"><svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="220">' + grid + '<path d="' + pathFor('diff') + '" fill="none" stroke="' + COLORS[0] + '" stroke-width="3" /><path d="' + pathFor('rev') + '" fill="none" stroke="' + COLORS[2] + '" stroke-width="3" />' + diffDots + revDots + '</svg></div>' +
+        '<div class="line-labels">' + data.map(function (row) { return '<div title="' + escapeHtml(row.title) + '">' + escapeHtml(row.label) + '</div>'; }).join('') + '</div>';
+    }
+
+    $("enterParticipantBtn").addEventListener("click", function () {
+      state.mode = "participant";
+      go("consentPage");
+    });
+    $("enterAdminBtn").addEventListener("click", function () {
+      state.mode = "admin";
+      go("adminPage");
+      hide("adminDashboard");
+      clearError("adminError");
+    });
+    $("backFromConsentBtn").addEventListener("click", function () { go("landingPage"); });
+    $("backToConsentBtn").addEventListener("click", function () { go("consentPage"); });
+    $("backFromAdminBtn").addEventListener("click", function () { go("landingPage"); hide("adminDashboard"); });
+    $("backHomeFromEndBtn").addEventListener("click", function () { go("landingPage"); });
+
+    $("consentNextBtn").addEventListener("click", function () {
+      clearError("consentError");
+      var id = $("participantId").value.trim();
+      var name = $("participantName").value.trim();
+      var gender = $("participantGender").value;
+      var age = $("participantAge").value.trim();
+      var consentOk = $("c1").checked && $("c2").checked && $("c3").checked && $("c4").checked;
+      if (!id || !name) { showError("consentError", "请填写被试编号和电子签名姓名。"); return; }
+      if (!gender || !age) { showError("consentError", "请填写性别和年龄信息。"); return; }
+      if (!consentOk) { showError("consentError", "请在确认理解并同意后继续。"); return; }
+      state.participant.id = id;
+      state.participant.name = name;
+      state.participant.gender = gender;
+      state.participant.age = age;
+      state.participant.consentAt = new Date().toISOString();
+      renderPathwayPreview();
+      go("instructionPage");
+    });
+
+    $("startStudyBtn").addEventListener("click", function () {
+      state.participant.scenarioOrder = shuffle(SCENARIOS);
+      state.participant.trialIndex = 0;
+      state.participant.results = [];
+      resetRatings();
+      renderScenarioPage();
+      go("scenarioPage");
+    });
+
+    $("toRatingBtn").addEventListener("click", function () {
+      state.participant.ratingStartedAt = Date.now();
+      clearError("ratingError");
+      renderRatingPage();
+      go("ratingPage");
+    });
+
+    $("backToScenarioBtn").addEventListener("click", function () {
+      renderScenarioPage();
+      go("scenarioPage");
+    });
+
+    $("toChoiceBtn").addEventListener("click", function () {
+      clearError("ratingError");
+      var ok = SCALE_ITEMS.every(function (item) { return state.participant.ratings[item.key] !== null; });
+      if (!ok) { showError("ratingError", "请完成所有评分后再继续。"); return; }
+      state.participant.ratingCompletedAt = Date.now();
+      renderChoicePage();
+      go("choicePage");
+    });
+
+    $("backToRatingBtn").addEventListener("click", function () {
+      renderRatingPage();
+      go("ratingPage");
+    });
+
+    $("reasonText").addEventListener("input", function () {
+      state.participant.reasonText = $("reasonText").value;
+    });
+
+    $("saveTrialBtn").addEventListener("click", function () {
+      clearError("choiceError");
+      if (!state.participant.selectedPathwayId) { showError("choiceError", "请选择一种你最想采用的回应路径。"); return; }
+      var s = currentScenario();
+      var path = PATHWAYS.filter(function (p) { return p.id === state.participant.selectedPathwayId; })[0];
+      var savedAt = Date.now();
+      state.participant.results.push({
+        participant_id: state.participant.id,
+        participant_signature_name: state.participant.name,
+        participant_gender: state.participant.gender,
+        participant_age: state.participant.age,
+        consent_timestamp_iso: state.participant.consentAt,
+        trial_index: state.participant.trialIndex + 1,
+        scenario_id: s.id,
+        scenario_title: s.title,
+        scenario_type: s.type,
+        scenario_difficulty_tag: s.difficultyTag,
+        scenario_text: s.text,
+        perceived_difficulty: state.participant.ratings.perceived_difficulty,
+        ambiguity: state.participant.ratings.ambiguity,
+        evaluative_pressure: state.participant.ratings.evaluative_pressure,
+        anticipated_misunderstanding: state.participant.ratings.anticipated_misunderstanding,
+        response_burden: state.participant.ratings.response_burden,
+        desire_more_time: state.participant.ratings.desire_more_time,
+        desire_revision: state.participant.ratings.desire_revision,
+        pathway_id: path.id,
+        pathway_name: path.shortName,
+        reason_text: state.participant.reasonText,
+        timestamp_iso: new Date(savedAt).toISOString(),
+        rating_duration_sec: Number((((state.participant.ratingCompletedAt || savedAt) - (state.participant.ratingStartedAt || savedAt)) / 1000).toFixed(2))
+      });
+      if (state.participant.trialIndex + 1 >= state.participant.scenarioOrder.length) {
+        renderEndPage();
+        go("endPage");
+        return;
+      }
+      state.participant.trialIndex += 1;
+      resetRatings();
+      renderScenarioPage();
+      go("scenarioPage");
+    });
+
+    $("exportJsonBtn").addEventListener("click", function () {
+      var payload = {
+        study_title: "Study 1：社交困难情境下的回应路径偏好",
+        exported_at: new Date().toISOString(),
+        participant_id: state.participant.id,
+        participant_signature_name: state.participant.name,
+        participant_gender: state.participant.gender,
+        participant_age: state.participant.age,
+        trial_count: state.participant.results.length,
+        trials: state.participant.results
+      };
+      downloadFile("study1_participant_" + state.participant.id + ".json", JSON.stringify(payload, null, 2), "application/json");
+    });
+
+    $("exportCsvBtn").addEventListener("click", function () {
+      downloadFile("study1_participant_" + state.participant.id + ".csv", toCsv(state.participant.results), "text/csv;charset=utf-8;");
+    });
+
+    $("adminFilesInput").addEventListener("change", function (e) {
+      clearError("adminError");
+      var files = Array.prototype.slice.call(e.target.files || []);
+      if (!files.length) return;
+      Promise.all(files.map(function (file) { return file.text().then(function (text) { return { name: file.name, text: text }; }); }))
+        .then(function (items) {
+          var allTrials = [];
+          var names = [];
+          items.forEach(function (item) {
+            var parsed = JSON.parse(item.text);
+            var extracted = extractTrials(parsed);
+            if (extracted.length) {
+              allTrials = allTrials.concat(extracted);
+              names.push(item.name);
+            }
+          });
+          if (!allTrials.length) {
+            showError("adminError", "未识别到有效的参与者数据。请上传参与者端导出的 JSON 文件。");
+            return;
+          }
+          state.admin.files = names;
+          state.admin.trials = allTrials;
+          state.admin.loadedAt = new Date().toISOString();
+          renderAdminDashboard();
+        })
+        .catch(function () {
+          showError("adminError", "文件读取失败。请确认上传的是参与者端导出的 JSON 文件。");
+        });
+    });
+
+    $("exportAdminCsvBtn").addEventListener("click", function () {
+      downloadFile("study1_combined_trials.csv", toCsv(state.admin.trials), "text/csv;charset=utf-8;");
+    });
+
+    $("exportAdminJsonBtn").addEventListener("click", function () {
+      var stats = computeAdminStats();
+      var payload = {
+        exported_at: new Date().toISOString(),
+        file_count: state.admin.files.length,
+        files: state.admin.files,
+        participant_count: stats.participantCount,
+        trial_count: stats.trialCount,
+        pathway_distribution: stats.pathwayDistribution,
+        mean_scale_data: stats.meanScaleData,
+        mean_scale_by_difficulty: stats.meanScaleByDifficulty,
+        scenario_difficulty_line: stats.scenarioDifficultyLine
+      };
+      downloadFile("study1_admin_summary.json", JSON.stringify(payload, null, 2), "application/json");
+    });
+
+    go("landingPage");
+  </script>
+</body>
+</html>
